@@ -1,0 +1,42 @@
+#btn-lab {
+  background:#63e2d2;
+  color:#103744;
+  box-shadow:4px 4px #2d3436;
+}
+@media (max-height:720px) {
+  .menu-card .menu-logo{max-height:18vh}
+  .menu-card .menu-buttons{gap:8px}
+  .menu-card .menu-btn{min-height:44px;padding:9px}
+}
+@media (max-height:510px) {
+  .menu-card .menu-buttons{grid-template-columns:1fr 1fr}
+  .menu-card .menu-btn{font-size:14px;padding:5px}
+  .menu-card .menu-tagline,.menu-card .menu-stats{display:none}
+}
+#playlab {
+  position:fixed; inset:0; width:100%;height:100%;max-height:none;max-width:none;
+  box-sizing:border-box; margin:0; border:0;
+  padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);
+  color:#fffaf0; background:radial-gradient(ellipse at 50% 55%,#173c56,#06182f 78%);
+  font:600 15px system-ui,sans-serif;
+  user-select:none; -webkit-user-select:none; overscroll-behavior:none;
+}
+#playlab[open]{display:grid; grid-template-rows:auto 1fr auto; justify-items:center; gap:6px}
+#playlab header,#playlab footer {width:min(100%,460px);text-align:center}
+#playlab header,#playlab nav {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#playlab strong {font:700 19px Fredoka,system-ui;letter-spacing:1px}
+#playlab small {display:block;color:#7de4da;font-size:12px;letter-spacing:1px}
+#playlab button {font:inherit;background:#173952;color:inherit;border:1px solid #39617c;border-radius:14px;padding:0 12px;min-height:44px;cursor:pointer;touch-action:manipulation}
+#playlab nav button {flex:1;padding:0}
+#playlab button[aria-pressed=true]{background:#74e4d2;color:#072539}
+#playlab button:active{transform:scale(.96)}
+#playlab canvas{display:block;width:100%;height:100%;min-height:0;object-fit:contain;touch-action:none;cursor:crosshair}
+#playlab output{display:block;margin-bottom:10px;font-size:clamp(13px,3.7vw,16px)}
+#playlab .action{width:100%;background:#ffcf56;color:#182637}
+#playlab [hidden]{display:none}
+@media (orientation:landscape) and (max-height:540px){
+  #playlab[open]{grid-template-columns:55% 1fr;grid-template-rows:1fr 1fr;align-items:center}
+  #playlab canvas{grid-area:1 / 1 / 3 / 2}
+  #playlab strong{font-size:15px}
+  #playlab button{padding:0 8px}
+}
