@@ -1,0 +1,115 @@
+const prefix='bitda:'+self.registration.scope+':';
+const version=prefix+'20261218.1';
+const assets=[
+  './audio/cut-swipe-air.wav',
+  './audio/cut-swipe-hit.wav',
+  './bitda-180.png',
+  './bitda-192.png',
+  './bitda-512.png',
+  './bitda.js',
+  './bitda.webmanifest',
+  './css/background.css',
+  './css/fonts.css',
+  './css/game.css',
+  './css/screens.css',
+  './css/typography.css',
+  './fonts/fredoka-500.ttf',
+  './fonts/fredoka-600.ttf',
+  './fonts/fredoka-700.ttf',
+  './fonts/luckiest-guy.ttf',
+  './img/backgrounds/ingame_bg01.webp',
+  './img/backgrounds/ingame_bg02.webp',
+  './img/backgrounds/ingame_bg03.webp',
+  './img/backgrounds/ingame_bg04.webp',
+  './img/backgrounds/ingame_bg05.webp',
+  './img/backgrounds/ingame_bg06.webp',
+  './img/backgrounds/title_bg01.webp',
+  './img/backgrounds/title_bg02.webp',
+  './img/characters/character01/eat/eat01.png',
+  './img/characters/character01/eat/eat02.png',
+  './img/characters/character01/eat/eat03.png',
+  './img/characters/character01/eat/eat04.png',
+  './img/characters/character01/eat/eat05.png',
+  './img/characters/character01/eat_no/eat_no01.png',
+  './img/characters/character01/eat_no/eat_no02.png',
+  './img/characters/character01/eat_no/eat_no03.png',
+  './img/characters/character01/idle/idle01.png',
+  './img/characters/character01/idle/idle02.png',
+  './img/characters/character01/idle/idle03.png',
+  './img/characters/character02/eat/eat01.png',
+  './img/characters/character02/eat/eat02.png',
+  './img/characters/character02/eat/eat03.png',
+  './img/characters/character02/eat/eat04.png',
+  './img/characters/character02/eat/eat05.png',
+  './img/characters/character02/eat_no/eat_no01.png',
+  './img/characters/character02/eat_no/eat_no02.png',
+  './img/characters/character02/eat_no/eat_no03.png',
+  './img/characters/character02/idle/idle01.png',
+  './img/characters/character02/idle/idle02.png',
+  './img/characters/character02/idle/idle03.png',
+  './img/characters/character03/eat/eat01.png',
+  './img/characters/character03/eat/eat02.png',
+  './img/characters/character03/eat/eat03.png',
+  './img/characters/character03/eat/eat04.png',
+  './img/characters/character03/eat/eat05.png',
+  './img/characters/character03/eat_no/eat_no01.png',
+  './img/characters/character03/eat_no/eat_no02.png',
+  './img/characters/character03/eat_no/eat_no03.png',
+  './img/characters/character03/idle/idle01.png',
+  './img/characters/character03/idle/idle02.png',
+  './img/characters/character03/idle/idle03.png',
+  './img/effects/star_fx_01.png',
+  './img/effects/star_fx_02.png',
+  './img/effects/star_fx_03.png',
+  './img/effects/star_fx_04.png',
+  './img/effects/star_fx_05.png',
+  './img/effects/star_fx_06.png',
+  './img/effects/star_fx_07.png',
+  './img/effects/star_fx_08.png',
+  './img/effects/star_fx_09.png',
+  './img/effects/star_fx_10.png',
+  './img/effects/star_fx_11.png',
+  './img/effects/star_fx_12.png',
+  './img/props/star.png',
+  './img/ui/common/loading_low_bubble01.webp',
+  './img/ui/common/loading_low_candy01.webp',
+  './img/ui/common/loading_low_star01.webp',
+  './img/ui/common/main_logo01.webp',
+  './img/ui/common/result_defeat_candy.webp',
+  './img/ui/menu/level_star.png',
+  './img/ui/menu/level_star_back.png',
+  './index.html',
+  './js/game.js',
+  './js/levels.js',
+  './js/physics.js',
+  './js/renderer.js',
+  './js/screens.js',
+  './js/settings.js',
+];
+const base=self.registration.scope;
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(version);
+    await cache.addAll(assets.map(path=>new Request(new URL(path,base),{cache:'reload'})));
+  })());
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==version);
+    await Promise.all(old.map(k=>caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET'||!req.url.startsWith(base)) return;
+  const url=new URL(req.url);
+  url.search='';
+  if(url.href===base) url.pathname+='index.html';
+  event.respondWith((async()=>{
+    const cache=await caches.open(version);
+    const hit=await cache.match(url.href);
+    if(!hit) return fetch(req);
+    return hit;
+  })());
+});

@@ -6,7 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Cut the Rope</title>
+  <title>BITDA</title>
+  <meta name="apple-mobile-web-app-title" content="BITDA">
+  <meta name="theme-color" content="#03182f">
+  <link rel="apple-touch-icon" sizes="180x180" href="bitda-180.png">
+  <link rel="icon" type="image/png" href="bitda-192.png">
+  <link rel="manifest" href="bitda.webmanifest">
+  <script defer src="bitda.js"></script>
   <link rel="stylesheet" href="css/fonts.css?v=20260729b">
   <link rel="stylesheet" href="css/game.css?v=20260729b">
   <link rel="stylesheet" href="css/screens.css?v=20260729b">
@@ -14,6 +20,9 @@
   <link rel="stylesheet" href="css/typography.css?v=20260729b">
 </head>
 <body>
+  <div id="bitda-intro" style="position:fixed;inset:0;display:grid;place-items:center;z-index:999999;background:#03182f;overflow:hidden;animation:bitda-end .01s 3s forwards"><svg role="img" aria-label="BITDA Studio" viewBox="0 0 513 454" style="width:min(100vw,113vh);height:auto"></svg></div>
+  <style>@keyframes bitda-end{to{visibility:hidden}}</style>
+  <div id="bitda-state" role="status" hidden style="position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;background:#03182fe8;color:#fff3e4;padding:8px 14px;border-radius:20px;font:13px system-ui;pointer-events:none;z-index:99999"></div>
 
   <!-- Loading screen -->
   <div id="screen-loading" class="screen screen-active">
