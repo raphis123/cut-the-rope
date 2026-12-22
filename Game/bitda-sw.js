@@ -1,5 +1,5 @@
 const prefix='bitda:'+self.registration.scope+':';
-const version=prefix+'20261222.lab10b';
+const version=prefix+'20261222.typeB1';
 const assets=[
   './js/lab.js', './css/lab.css',
   './audio/cut-swipe-air.wav',
@@ -92,6 +92,7 @@ self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(version);
     await cache.addAll(assets.map(path=>new Request(new URL(path,base),{cache:'reload'})));
+    await self.skipWaiting();
   })());
 });
 self.addEventListener('activate',event=>{
@@ -99,6 +100,12 @@ self.addEventListener('activate',event=>{
     const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==version);
     await Promise.all(old.map(k=>caches.delete(k)));
     await self.clients.claim();
+    // Refresh only explicitly requested Type B test sessions still running the old app.
+    for(const client of await self.clients.matchAll({type:"window"})){
+      const url=new URL(client.url);
+      if(url.href.startsWith(base) && url.searchParams.get("v")==="typeB1")
+        await client.navigate(client.url).catch(()=>{});
+    }
   })());
 });
 self.addEventListener('fetch',event=>{

@@ -1,12 +1,12 @@
 // PLAY LAB • logical pixels, seconds. Level targets are only used to place props.
 (()=>{
 const {sin,cos,tan,hypot,abs,PI,sqrt}=Math;
-const dt=1/180,G=850,px=200,py=467,start=.16,stop=-.18;
-const half=116,thick=7,foot=45;
+const dt=1/180,G=850,px=200,py=479,start=.16,stop=-.18;
+const half=127.6,thick=7,foot=24;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // Title, suspended centre, anchors, intended impact x, bubble height, hint
 const levels=[
- ['첫 타격',140,202,[[140,58]],140,0,'줄을 가로질러 잘라 봐'],
+ ['첫 타격',140,202,[[140,58]],140,0,'줄을 잘라 사탕으로 캐릭터를 날려 봐'],
  ['작은 진자',155,204,[[131,63],[183,63]],144,0,'오른쪽 줄을 먼저 자르고 왼쪽으로 움직여 봐'],
  ['돌아오는 길',181,166,[[146,53],[214,76]],135,0,'왼쪽으로 돌아올 때 마지막 줄을 잘라 봐'],
  ['짧은 스윙',134,201,[[96,58],[166,111]],153,0,'짧은 줄로 오른쪽을 향해 살짝 움직여 봐'],
@@ -18,7 +18,7 @@ const levels=[
  ['마지막 한 줄',208,148,[[137,68],[168,48],[251,70]],131,295,'세 줄의 순서를 정하고 물방울 위 별까지 모아 봐']
 ];
 const seat=(arm,a)=>[px-arm*cos(a),py-arm*sin(a)-foot];
-const cup=a=>[px+96*cos(a)+23*sin(a),py+96*sin(a)-23*cos(a)];
+const cup=a=>[px+96*cos(a)+45*sin(a),py+96*sin(a)-45*cos(a)];
 const [ox,oy]=cup(stop);
 function arc(v,t){return [ox-v*sin(-stop)*t,oy-v*cos(stop)*t+G*t*t/2]}
 function create(i){
@@ -34,19 +34,25 @@ function create(i){
   if(i===9)stars.push([bubble[0],203]);
   stars.push([bubble[0]-(i>=8?21:0),[115,105,118,129][i-6]]);
  }
- return {i,x,y,vx:0,vy:0,ropes:pins.map(([u,v])=>({u,v,len:hypot(x-u,y-v)})),
+ // Use the campaign's rope solver up to release, then switch to seesaw physics.
+ const world=Physics.createWorld({id:i+1,candy:{x:x/360,y:y/560},
+  anchors:pins.map(([u,v])=>({x:u/360,y:v/560})),
+  ropes:pins.map((_,anchorIndex)=>({anchorIndex})),omNom:{x:.82,y:.85}},360,560);
+ return {i,x:world.candy.x,y:world.candy.y,vx:0,vy:0,world,steps:0,
  a:start,bx:cup(start)[0],by:cup(start)[1],phase:'hang',time:0,flight:0,stars,
  bubble,score:0,trail:[],fx:[],msg:levels[i][6]};
 }
-function cut(s,k){
- if(s.phase!=='hang'||!s.ropes[k])return;
- s.ropes.splice(k,1);
- if(!s.ropes.length){s.phase='fall';s.msg='낙하 중'}
- else s.msg=s.ropes.length===1?'타이밍을 잡아 마지막 줄을 잘라 봐':'한 줄씩 더 잘라 봐';
+function sliceRope(s,a,b,x,y){
+ if(s.phase!=='hang'||!Physics.processCut(s.world,a,b,x,y,1/60))return false;
+ const candy=s.world.candy;
+ if(candy.falling){
+  s.phase='fall';s.msg='낙하 중';s.vx=candy.vx;s.vy=candy.vy;
+ }else s.msg='타이밍을 잡아 남은 줄을 잘라 봐';
+ return true;
 }
 function pop(s){
  if(s.phase!=='held')return;
- s.bubble=null;s.phase='drop';s.dropY=s.by;s.flight=0;s.msg='사탕이 떨어진다!';
+ s.bubble=null;s.phase='drop';s.dropY=s.by;s.flight=0;s.msg='캐릭터가 내려온다!';
 }
 function end(s,win,msg){
  s.phase=win?'win':'lose';s.msg=msg;s.done=true;s.ended=s.time;
@@ -55,22 +61,16 @@ function gravity(s){
  s.vy+=G*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
 }
 function swing(s){
- if(s.ropes.length===levels[s.i][3].length)return;
- gravity(s);
- for(let j=0;j<6;j++)for(const r of s.ropes){
-  let u=s.x-r.u,v=s.y-r.v,d=hypot(u,v);
-  if(d<=r.len)continue;
-  u/=d;v/=d;s.x-=(d-r.len)*u;s.y-=(d-r.len)*v;
-  const radial=Math.max(0,s.vx*u+s.vy*v);
-  s.vx-=radial*u;s.vy-=radial*v;
- }
+ if(++s.steps%3)return;
+ Physics.updateWorld(s.world,1/60);
+ s.x=s.world.candy.x;s.y=s.world.candy.y;
 }
 // Circle against the finite oriented rectangle, including both end faces.
 function contact(s){
- const C=cos(start),S=sin(start),x=s.x-px,y=s.y+7-py;
+ const C=cos(start),S=sin(start),x=s.x-px,y=s.y-py;
  const u=x*C+y*S,v=y*C-x*S;
  const du=u-clamp(u,-half,half),dv=v-clamp(v,-thick,thick),dist=hypot(du,dv);
- if(dist>31||!dist)return;
+ if(dist>17||!dist)return;
  const nx=(du*C-dv*S)/dist,ny=(du*S+dv*C)/dist;
  const impact=-(s.vx*nx+s.vy*ny);
  if(impact<=0)return;
@@ -78,13 +78,13 @@ function contact(s){
  const tangent=s.vx*C+s.vy*S;
  s.edge=abs(u)>half-9||abs(u+tangent*.055)>half;
  if(s.x<px){
-  s.speed=clamp(593+2.16*(s.arm-60)+.24*(impact-583),255,775);
+  s.speed=clamp(599+2.16*(s.arm-60)+.24*(impact-583),255,775);
   if(s.arm<32)s.speed*=.45+.55*s.arm/32;
   if(s.edge)s.speed*=clamp(-ny,.32,1);
   s.phase='strike';s.msg='발사!';
   if(s.edge){s.vx=clamp(s.vx+nx*impact*1.1,-225,-96);s.vy=Math.min(-65,s.vy+ny*impact*1.1)}
  }else{
-  s.phase='spill';s.msg='사탕이 떨어졌어 · 왼쪽 판을 노려 봐';
+  s.phase='spill';s.msg='캐릭터가 떨어졌어 · 왼쪽 판을 노려 봐';
   s.entry=Math.max(0,u);s.roll=clamp(146+tangent*.4,118,215);
   s.vx=clamp(s.vx+nx*impact,52,88);s.vy=-78;
  }
@@ -135,8 +135,10 @@ function tick(s){
 }
 const lab=document.createElement('dialog'),entry=document.querySelector('#btn-lab');
 lab.id='playlab';lab.setAttribute('aria-label','시소 플레이 랩');
-lab.innerHTML=`<header><button class="btn-icon" aria-label="메뉴" id="home">${entry?'☰':'소리 켬'}</button>
-<div><small>BITDA STUDIO</small><strong>PLAY LAB</strong></div><button class="btn-icon" aria-label="다시 시작" id="again">↻</button></header>
+lab.innerHTML=`<header class="hud"><div class="hud-left"><span class="level-badge"></span></div>
+<div class="hud-center"><div class="stars-display">${'<img alt="" class="hud-star-slot">'.repeat(3)}</div></div>
+<div class="hud-right"><div class="hud-buttons"><button class="btn-icon" aria-label="다시 시작" id="again">↺</button>
+<button class="btn-icon" aria-label="메뉴" id="home">☰</button></div></div></header>
 <canvas width="900" height="1400" aria-label="줄을 그어 자르고 물방울은 눌러 터뜨리세요"></canvas>
 <footer><output aria-live="polite"></output><button class="action" hidden></button></footer>
 <nav aria-label="스테이지 선택">${levels.map((l,i)=>'<button class="lvl-cell" title="'+l[0]+'">'+(i+1)+'</button>').join('')}</nav>`;
@@ -155,8 +157,13 @@ function sound(name){
  g.gain.value=name==='bounce'?.26:.074;g.gain.exponentialRampToValueAtTime(.0001,t+.27);
  o.start();o.stop(t+.29);
 }
+const slots=[...lab.querySelectorAll('.hud-star-slot')];
+function hud(){
+ find('.level-badge').textContent='B · '+(s.i+1);
+ slots.forEach((el,j)=>el.src=(j<s.score?star:empty).src);
+}
 function reset(i){
- s=create(i);path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
+ s=create(i);hud();path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
  buttons.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
  info.textContent=s.msg;
 }
@@ -187,14 +194,7 @@ function swipe(e){
  if(pointer!==e.pointerId)return;
  const [x,y]=point(e),[a,b]=path.at(-1);
  path.push([x,y]);if(path.length>12)path.shift();
- let nearest=Infinity,k=-1;
- s.ropes.forEach(({u,v},i)=>{
-  const dx=x-a,dy=y-b,rx=s.x-u,ry=s.y-v,det=dx*ry-dy*rx;
-  if(abs(det)<.001)return;
-  const t=((u-a)*ry-(v-b)*rx)/det,h=((u-a)*dy-(v-b)*dx)/det;
-  if(t>=0&&t<=1&&h>.03&&h<.93&&t<nearest){nearest=t;k=i}
- });
- if(k>=0){cut(s,k);sound('cut');pointer=null}
+ if(sliceRope(s,a,b,x,y)){sound('cut');pointer=null}
 }
 canvas.onpointermove=swipe;
 canvas.onpointerup=e=>{swipe(e);if(pointer===e.pointerId)pointer=null};
@@ -204,7 +204,7 @@ function loop(now){
  acc+=clamp((now-last)/1000,0,.08);last=now;
  while(acc>=dt){
   const phase=s.phase,score=s.score;tick(s);acc-=dt;
-  if(score!==s.score)sound('star');
+  if(score!==s.score){hud();sound('star')}
   if(phase===s.phase)continue;
   if(s.phase==='strike'||s.phase==='spill')sound('bounce');
   if(s.phase==='held')sound('pop');
@@ -238,26 +238,29 @@ function board(){
  const t=s.time-(s.hit??-10),wave=t<.5?Math.sin(t*45)*Math.exp(-8*t):0;
  const bend=wave*clamp((s.arm||0)/half,-1,1)*5;
  c.save();c.translate(px,py);c.rotate(s.a);
- c.beginPath();c.moveTo(-half,bend);c.quadraticCurveTo(0,-bend,half,-bend);
- c.lineCap='butt';stroke('#2d3436',thick*2);stroke('#ffb640',thick*2-4);
+ c.beginPath();c.moveTo(-half+thick,bend);c.quadraticCurveTo(0,-bend,half-thick,-bend);
+ c.lineCap='round';stroke('#2d3436',thick*2);stroke('#ffb640',thick*2-4);
  dot(0,0,10,'#2d3436');dot(0,0,6,'#fffdef');c.restore();
 }
 function draw(){
  c.save();c.setTransform(2.5,0,0,2.5,0,0);c.clearRect(0,0,360,560);
  c.lineJoin=c.lineCap='round';
- c.font='bold 15px system-ui';c.fillStyle='#273832';
- c.fillText(String(s.i+1).padStart(2,'0')+'   '+levels[s.i][0],15,24);
- for(let i=0;i<3;i++)sprite(i<s.score?star:empty,285+i*26,18,24);
  for(const [x,y,t] of s.fx){
   const f=(s.time-t)/.38;
   if(f<1)for(let j=0;j<8;j++)dot(x+cos(j*PI/4)*36*f,y+sin(j*PI/4)*36*f,4*(1-f),yellow);
  }
  for(const p of s.stars)if(!p.collected)sprite(star,...p,36);
  board();
- for(const [u,v] of levels[s.i][3]){dot(u,v,9,ink);dot(u,v,6,cream);dot(u,v,3,ink)}
- for(const {u,v} of s.ropes){
-  line(u,v,s.x,s.y,6,ink);line(u,v,s.x,s.y,4,'#ed9645');
-  c.setLineDash([4,5]);line(u,v,s.x,s.y,3,'#ffe4a7');c.setLineDash([]);
+ for(const [u,v] of levels[s.i][3]){
+  dot(u,v+5,9,'#78909C');stroke('#2d3436',2.5);
+  const g=c.createRadialGradient(u-2,v-10,1,u,v-8,7.5);
+  g.addColorStop(0,'#CFD8DC');g.addColorStop(.55,'#90A4AE');g.addColorStop(1,'#607D8B');
+  dot(u,v-8,7.5,g);stroke('#2d3436',2.5);dot(u,v-8,3.5,'#37474F');
+ }
+ if(s.phase==='hang')for(const r of s.world.ropes){
+  if(!r.active||!r.attachedToCandy)continue;
+  c.beginPath();for(const p of r.points)c.lineTo(p.x,p.y);
+  stroke('#2d3436',9);stroke('#D4A055',4.5);stroke('#F0C878',2);
  }
  if((s.i===0||s.i===6)&&s.phase==='hang'){
   c.setLineDash([4,6]);line(s.x-49,143,s.x+49,143,2,'#fff');c.setLineDash([]);
@@ -265,12 +268,12 @@ function draw(){
  }
  const won=s.phase==='win',failed=s.phase==='lose'||s.phase==='spill'||s.edge;
  const pic=won?eat[Math.min(4,Math.floor((s.time-s.ended)*16))]:(failed?sad:idle)[Math.floor(s.time*6)%3];
- // Same normalized radius and sprite scale as the main campaign.
- sprite(pic,s.x,s.y,360*.07*2*2.2);
  if(!won){
+  sprite(candy,s.x,s.y,35);
   s.trail.forEach(([x,y],j)=>{if(j%3===0)dot(x,y,1+j/4,'#fffdf6bf')});
-  c.save();c.translate(s.bx,s.by);c.rotate(-s.flight*7);sprite(candy,0,0,35);c.restore();
  }
+ const settle=won?Math.min(1,(s.time-s.ended)*9):0;
+ sprite(pic,s.bx+(s.x-s.bx)*settle,s.by+(s.y-21-s.by)*settle,s.phase==='held'?86:111);
  if(s.bubble){
   sprite(bubble,...s.bubble,72);
   if(s.phase==='held'){c.beginPath();c.arc(...s.bubble,37+3*sin(s.time*6),0,PI*2);stroke('#ffffffad',2)}
