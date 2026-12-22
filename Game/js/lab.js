@@ -1,172 +1,284 @@
-// Standalone tuning playground. No campaign state or persistent scores.
-(() => {
-  const lab = document.createElement('dialog');
-  lab.id = 'playlab';
-  lab.setAttribute('aria-label','PLAY LAB 03 시소 발사');
-  lab.innerHTML = `
-    <header><button id="lab-close">메뉴</button>
-      <div><strong>PLAY LAB</strong><small>03 · 시소 발사</small></div>
-      <button id="lab-reset">다시</button></header>
-    <canvas width="720" height="1120" aria-label="왼쪽 추의 줄을 가로질러 잘라 별 맞히기"></canvas>
-    <footer><output></output><nav aria-label="발사 각도">
-      <button>가까이</button><button>중간</button><button>멀리</button>
-    </nav><button class="action" hidden></button></footer>`;
-  document.body.append(lab);
-  const find = q => lab.querySelector(q);
-  const canvas = find('canvas'), ctx = canvas.getContext('2d');
-  const action = find('.action'), info = find('output'), nav = find('nav');
-  const angles = [.12,.205,.30];
-  const sound = name => window.GameSettings?.play(name);
-  const img = path => { const i = new Image(); i.src = 'img/'+path; return i; };
-  const candy = img('ui/common/loading_low_candy01.webp'), star = img('props/star.png');
-  const {sin,cos,sqrt,PI} = Math;
-  const gravity = 820, weightStart = 218, startAngle = .19;
-  const hitY = a => 454 - 112*Math.tan(a) - 30;
-  const fall = sqrt(2*(hitY(startAngle)-weightStart)/gravity);
-  // Fixed lever arm and mass ratio. Stop angle directs the tangential release.
-  const speed = gravity*fall*1.25;
-  const arm = a => [180+114*cos(a)+24*sin(a),454+114*sin(a)-24*cos(a)];
-  function flight(a,t) {
-    const [x,y] = arm(-a);
-    return [x-speed*sin(a)*t,y-speed*cos(a)*t+gravity*t*t/2];
+// BITDA • Seesaw Lab. Coordinates in logical pixels, clock in seconds.
+(()=>{
+const {sin,cos,tan,hypot,abs,PI,sqrt}=Math;
+const dt=1/180,G=850,px=180,py=448,start=.16,stop=-.36;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+// title, start x/y, anchors, design landing x, bubble height, tip
+const levels=[
+ ['첫 타격',78,192,[[78,55]],78,0,'줄을 손가락으로 가로질러 잘라 봐'],
+ ['첫 스윙',65,190,[[26,60],[108,60]],80,0,'줄 하나를 자르고, 흔들릴 때 나머지도 잘라 봐'],
+ ['반대 방향',122,202,[[71,72],[182,55]],68,0,'어느 쪽 줄을 남길지 생각해 봐'],
+ ['짧은 진자',52,221,[[23,63],[99,119]],93,0,'짧은 줄과 긴 줄의 흔들림을 비교해 봐'],
+ ['긴 비행',114,166,[[55,45],[165,92]],54,0,'판 왼쪽 끝에 가까울수록 더 멀리 날아가'],
+ ['세 갈래',125,208,[[45,81],[83,43],[184,75]],73,0,'줄 두 개를 차례로 잘라 스윙을 만들어 봐'],
+ ['고정 물방울',86,188,[[86,51]],100,350,'사탕이 물방울에 들어가면 톡 눌러 봐'],
+ ['물방울 아래',56,196,[[21,72],[110,49]],98,324,'물방울 아래에 착지해 사탕을 기다려 봐'],
+ ['높은 물방울',133,184,[[68,58],[204,84]],64,284,'사탕이 높은 물방울에 닿도록 멀리 날려 봐'],
+ ['마지막 한 줄',105,205,[[29,72],[88,41],[190,101]],74,302,'마지막에 남길 줄과 착지점을 함께 골라 봐']
+];
+const seat=(arm,a)=>[px-arm*cos(a),py-arm*sin(a)-30];
+const cup=a=>[px+122*cos(a)+23*sin(a),py+122*sin(a)-23*cos(a)];
+const [ox,oy]=cup(stop);
+function arc(v,t){return [ox-v*sin(-stop)*t,oy-v*cos(stop)*t+G*t*t/2]}
+function create(i){
+ const [,x,y,pins,target,water]=levels[i],arm=(px-target)/cos(start);
+ const [mx,my]=seat(arm,stop);
+ // Only the editor layout uses a reference arc. Shots never home in on targets.
+ const endY=water||my+4,d=ox-mx;
+ const duration=sqrt(2*(endY-oy+d/tan(-stop))/G);
+ const ref=d/(duration*sin(-stop));
+ const stars=(water?[.22,.55,.78]:[.21,.49,.76]).map(f=>arc(ref,duration*f));
+ return {i,x,y,vx:0,vy:0,ropes:pins.map(([u,v])=>({u,v,len:hypot(x-u,y-v)})),
+  a:start,bx:cup(start)[0],by:cup(start)[1],phase:'hang',time:0,flight:0,stars,
+  bubble:water?[mx,water]:null,score:0,trail:[],fx:[],msg:levels[i][6]};
+}
+function cut(s,k){
+ if(s.phase!=='hang'||!s.ropes[k])return;
+ s.ropes.splice(k,1);
+ if(!s.ropes.length){s.phase='fall';s.msg='낙하 중';}
+ else s.msg=s.ropes.length===1?'타이밍을 잡아 마지막 줄을 잘라 봐':'한 줄씩 더 잘라 봐';
+}
+function pop(s){
+ if(s.phase!=='held')return;
+ s.bubble=null;s.phase='drop';s.dropY=s.by;s.flight=0;s.msg='사탕이 떨어진다!';
+}
+function end(s,win,msg){
+ s.phase=win?'win':'lose';s.msg=msg;s.done=true;
+}
+function tick(s){
+ s.time+=dt;
+ if(s.done||s.phase==='held'||(s.phase==='hang'&&s.ropes.length===levels[s.i][3].length&&s.ropes.length>1))return;
+ if(s.phase==='hang'||s.phase==='fall'){
+  s.vy+=G*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+  // Tension only. Slack ropes exert no force.
+  for(let j=0;j<6;j++)for(const r of s.ropes){
+   let u=s.x-r.u,v=s.y-r.v,d=hypot(u,v);
+   if(d<=r.len)continue;
+   u/=d;v/=d;s.x-=(d-r.len)*u;s.y-=(d-r.len)*v;
+   const radial=Math.max(0,s.vx*u+s.vy*v);
+   s.vx-=radial*u;s.vy-=radial*v;
   }
-  let stage, choice, time, cut, outcome, frame, last, pointer, trail, impact, released;
-  function target() {
-    return [stage===0 ? 223 : stage===1 ? 115 : 172+62*sin(time*1.85),130];
+  if(s.x<21||s.x>339){s.x=clamp(s.x,21,339);s.vx*=-.22}
+  if(s.phase==='fall'&&s.y+30>=py+(s.x-px)*tan(start)){
+   if(s.x<37||s.x>150)return end(s,false,s.x<37?'왼쪽 끝을 벗어났어':'회전축보다 왼쪽에 착지해 봐');
+   s.arm=(px-s.x)/cos(start);
+   const normal=s.vy*cos(start)-s.vx*sin(start);
+   s.speed=clamp(509+1.83*(80-s.x)+.24*(normal-600),325,668);
+   s.phase='strike';s.hit=s.time;s.msg='발사!';
   }
-  function select(i) {
-    choice=i;
-    [...nav.children].forEach((button,k)=>button.setAttribute('aria-pressed',String(i===k)));
+ }else if(s.phase==='strike'){
+  s.a=Math.max(stop,s.a-dt*s.speed/122);
+  [s.x,s.y]=seat(s.arm,s.a);[s.bx,s.by]=cup(s.a);
+  if(s.a===stop)s.phase='fly';
+ }else{
+  s.flight+=dt;
+  if(s.phase==='fly')[s.bx,s.by]=arc(s.speed,s.flight);
+  else s.by=s.dropY+G*s.flight*s.flight/2;
+  const dist=([x,y])=>hypot(x-s.bx,y-s.by);
+  for(const p of s.stars)if(!p.collected&&dist(p)<25){p.collected=true;s.score++;s.fx.push([...p,s.time])}
+  if(s.bubble&&dist(s.bubble)<27){
+   [s.bx,s.by]=s.bubble;s.phase='held';s.msg='사탕이 든 물방울을 톡 눌러 봐';s.trail=[];return;
   }
-  function reset(next=stage,angle=choice) {
-    stage=next; time=0; cut=null; outcome=null; pointer=null; trail=[];
-    impact=false; released=false;
-    select(angle);
-    action.hidden=true;
-    nav.hidden=false;
-    nav.style.visibility=stage===0?"hidden":"visible";
-    info.textContent=['왼쪽 줄을 그어 사탕으로 별을 맞혀 봐','발사 거리를 고르고 줄을 그어 봐','움직이는 별을 보고 줄을 끊을 때를 골라 봐'][stage];
+  if(!s.bubble&&dist([s.x,s.y+6])<31)return end(s,true,'성공!  별 '+s.score+' / 3');
+  if(s.by>s.y+42||s.bx< -15)return end(s,false,s.bubble?'물방울을 놓쳤어':s.bx<s.x?'너무 멀리 갔어 · 축에 더 가깝게!':'짧았어 · 왼쪽 끝에 더 가깝게!');
+  s.trail.push([s.bx,s.by]);if(s.trail.length>24)s.trail.shift();
+ }
+}
+const lab=document.createElement('dialog'),entry=document.querySelector('#btn-lab');
+lab.id='playlab';lab.setAttribute('aria-label','시소 플레이 랩');
+lab.innerHTML=`<header><button id="home">${entry?'메뉴':'소리 켬'}</button>
+<div><small>BITDA STUDIO</small><strong>PLAY LAB</strong></div><button id="again">↻ 다시</button></header>
+<canvas width="900" height="1400" aria-label="줄을 그어 자르고 물방울은 눌러 터뜨리세요"></canvas>
+<footer><output aria-live="polite"></output><button class="action" hidden></button></footer>
+<nav aria-label="스테이지 선택">${levels.map((l,i)=>'<button title="'+l[0]+'">'+(i+1)+'</button>').join('')}</nav>`;
+document.body.append(lab);
+const find=q=>lab.querySelector(q),canvas=find('canvas'),c=canvas.getContext('2d'),next=find('.action'),info=find('output'),buttons=[...lab.querySelectorAll('nav button')];
+let s,frame,last,acc,pointer,path,audio,muted=false;
+const records=[];
+function sound(name){
+ if(muted)return;
+ if(window.GameSettings){window.GameSettings.play(name);return}
+ if(!audio)return;
+ const hz={cut:840,bounce:158,pop:540,star:920,win:660,lose:256}[name];
+ const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+ o.connect(g);g.connect(audio.destination);o.frequency.value=hz;
+ o.frequency.exponentialRampToValueAtTime(hz*(['star','win','pop'].includes(name)?2:.36),t+.14);
+ g.gain.value=name==='bounce'?.26:.074;g.gain.exponentialRampToValueAtTime(.0001,t+.27);
+ o.start();o.stop(t+.29);
+}
+function reset(i){
+ s=create(i);path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
+ buttons.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
+ info.textContent=s.msg;
+}
+buttons.forEach((b,i)=>b.onclick=()=>reset(i));
+next.onclick=()=>reset(s.phase==='win'?(s.i+1)%10:s.i);
+find('#again').onclick=()=>reset(s.i);
+find('#home').onclick=()=>{
+ if(entry)return lab.close();
+ muted=!muted;find('#home').textContent=muted?'소리 끔':'소리 켬';
+};
+function openLab(){reset(0);lab.showModal();frame=requestAnimationFrame(loop)}
+lab.onclose=()=>cancelAnimationFrame(frame);
+lab.oncancel=e=>{if(!entry)e.preventDefault()};
+if(entry)entry.onclick=openLab;else openLab();
+function point(e){
+ const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
+ return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
+}
+canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ if(!entry&&window.AudioContext){audio??=new AudioContext();audio.resume()}
+ let [x,y]=point(e);
+ if(s.phase==='held'&&hypot(x-s.bx,y-s.by)<42){pop(s);sound('pop');return}
+ if(s.phase!=='hang')return;
+ pointer=e.pointerId;canvas.setPointerCapture(pointer);path=[[x,y]];
+};
+function swipe(e){
+ if(pointer!==e.pointerId)return;
+ const [x,y]=point(e),[a,b]=path.at(-1);
+ path.push([x,y]);if(path.length>12)path.shift();
+ let nearest=Infinity,k=-1;
+ s.ropes.forEach(({u,v},i)=>{
+  const dx=x-a,dy=y-b,rx=s.x-u,ry=s.y-v,det=dx*ry-dy*rx;
+  if(abs(det)<.001)return;
+  const t=((u-a)*ry-(v-b)*rx)/det,h=((u-a)*dy-(v-b)*dx)/det;
+  if(t>=0&&t<=1&&h>.03&&h<.93&&t<nearest){nearest=t;k=i}
+ });
+ if(k>=0){cut(s,k);sound('cut');pointer=null}
+}
+canvas.onpointermove=swipe;
+canvas.onpointerup=e=>{swipe(e);if(pointer===e.pointerId)pointer=null};
+canvas.onpointercancel=()=>pointer=null;
+function loop(now){
+ if(!lab.open)return;
+ acc+=clamp((now-last)/1000,0,.08);last=now;
+ while(acc>=dt){
+  const phase=s.phase,score=s.score;tick(s);acc-=dt;
+  if(score!==s.score)sound('star');
+  if(phase===s.phase)continue;
+  if(s.phase==='strike')sound('bounce');
+  if(s.phase==='held')sound('pop');
+  if(s.done){
+   const win=s.phase==='win';sound(s.phase);
+   if(win){records[s.i]=Math.max(records[s.i]||0,s.score);buttons[s.i].dataset.stars='★'.repeat(records[s.i])||'✓'}
+   next.hidden=false;next.textContent=win?(s.i===9?'처음부터':'다음 단계 ›'):'다시 도전';
   }
-  function finish(win) {
-    outcome={win,at:time};
-    sound(win?'win':'lose');
-    info.textContent=win?['첫 발사 성공!','거리 조절 성공!','시소 미션 3개 완료!'][stage]:
-      stage===2?'별이 어디로 갈지 미리 생각해 봐':'조금 더 멀리 날려 봐';
-    nav.hidden=true;
-    action.textContent=win?(stage===2?'처음부터 다시':'다음 미션'):'다시 도전';
-    action.hidden=false;
-  }
-  nav.onclick=e=>{
-    const i=[...nav.children].indexOf(e.target);
-    if(i>=0 && cut===null) select(i);
-  };
-  action.onclick=()=>outcome.win?reset((stage+1)%3,stage===1?1:0):reset();
-  find('#lab-reset').onclick=()=>reset();
-  find('#lab-close').onclick=()=>lab.close();
-  document.getElementById('btn-lab').onclick=()=>{
-    reset(0,0);
-    lab.showModal();
-    last=performance.now();
-    frame=requestAnimationFrame(draw);
-  };
-  lab.onclose=()=>cancelAnimationFrame(frame);
-  function point(e) {
-    const b=canvas.getBoundingClientRect(), s=Math.min(b.width/360,b.height/560);
-    return [(e.clientX-b.left-b.width/2)/s+180,(e.clientY-b.top-b.height/2)/s+280];
-  }
-  canvas.onpointerdown=e=>{
-    if(!e.isPrimary || e.button!==0 || cut!==null) return;
-    pointer=e.pointerId;
-    canvas.setPointerCapture(pointer);
-    trail=[point(e)];
-  };
-  function swipe(e) {
-    if(pointer!==e.pointerId || cut!==null) return;
-    const [x,y]=point(e), [u,v]=trail[0];
-    trail.push([x,y]);
-    if(Math.abs(x-u)<12) return;
-    const h=v+(y-v)*Math.max(0,Math.min(1,(68-u)/(x-u)));
-    if(Math.min(x,u)<=74 && Math.max(x,u)>=62 && h>42 && h<201) {
-      cut=time; sound('cut'); pointer=null;
-      // Preserve the canvas size while a shot is in flight.
-      nav.style.visibility="hidden";
-      info.textContent='발사 준비!';
-    }
-  }
-  canvas.onpointermove=swipe;
-  canvas.onpointerup=e=>{ swipe(e); if(pointer===e.pointerId) pointer=null; };
-  canvas.onpointercancel=e=>{if(pointer===e.pointerId) pointer=null;};
-  const gold='#ffce56', aqua='#69e4d2', dark='#09213a', white='#fff9e8';
-  function circle(x,y,r,color) {
-    ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fillStyle=color;ctx.fill();
-  }
-  function line(points,width,color) {
-    ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-  }
-  function label(str,x,y,size,color) {
-    ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.fillText(str,x,y);
-  }
-  function sprite(i,x,y,r,color) {
-    if(i.naturalWidth)ctx.drawImage(i,x-r,y-r,2*r,2*r);
-    else circle(x,y,r,color);
-  }
-  function draw(now) {
-    if(!lab.open) return;
-    frame=requestAnimationFrame(draw);
-    const dt=Math.min(.05,Math.max(0,(now-last)/1000));
-    last=now; time+=dt;
-    const a=angles[choice], elapsed=cut===null?0:time-cut;
-    const rotation=(a+startAngle)*114/speed;
-    const t=elapsed-fall-rotation;
-    const angle=startAngle-(startAngle+a)*Math.max(0,Math.min(1,(elapsed-fall)/rotation));
-    const weightY=elapsed<fall?weightStart+gravity*elapsed*elapsed/2:hitY(angle);
-    if(elapsed>=fall && !impact){impact=true;sound('bounce');}
-    if(t>=0 && !released){released=true;info.textContent='발사!';}
-
-
-    const [tx,ty]=outcome?.pos || target();
-    const [bx,by]=t<0?arm(angle):flight(a,t);
-    if(!outcome && t>0 && (Math.hypot(bx-tx,by-ty)<29 || (t>0.8 && by>340) || bx<0)) {
-      finish(Math.hypot(bx-tx,by-ty)<29);
-      outcome.pos=[tx,ty];
-    }
-    ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,360,560);
-    ctx.lineCap='round';
-    for(let i=12;i<360;i+=24)for(let j=48;j<545;j+=24)circle(i,j,1,'#ffffff17');
-    label(['01    첫 발사','02    거리 조절','03    타이밍'][stage],180,25,16,white);
-    for(let j=0;j<3;j++)line([[156+j*19,38],[166+j*19,38]],4,j<=stage?aqua:'#37556d');
-    if(stage===2)line([[110,130],[234,130]],2,'#ffcf5555');
-    const age=outcome?time-outcome.at:0;
-    circle(tx,ty,29+2*sin(time*4),'#ffce5622');
-    sprite(star,tx,ty,20,gold);
-    if(outcome?.win)for(let i=0;i<14;i++){
-      const d=25+Math.min(1,age*2)*47;
-      circle(tx+cos(i*PI/7)*d,ty+sin(i*PI/7)*d,Math.max(0,4-age*4),i%2?aqua:gold);
-    }
-    if(cut===null){
-      line([[68,58],[68,218]],6,'#a46d35');
-      line([[68,58],[68,218]],3,'#ffdb8c');
-      ctx.setLineDash([4,5]);line([[20,163],[116,163]],2,white);ctx.setLineDash([]);
-      circle(68-44*cos(time*3),163,7,white);
-      for(let i=1;i<=6;i++)circle(...flight(a,.05*i),2.5,aqua);
-    }
-    circle(68,58,8,'#698ba1');circle(68,58,4,dark);
-    line([[68,weightY-2],[68,weightY+2]],46,'#a7c5d6');
-    circle(68,weightY,17,'#365570');label('↓',68,weightY+6,20,white);
-    line([[24,524],[336,524]],2,'#54788d');
-    line([[68,515],[68,hitY(-a)+41]],16,'#50758b');
-    line([[56,hitY(-a)+39],[80,hitY(-a)+39]],6,aqua);
-    ctx.fillStyle='#508297';ctx.beginPath();ctx.moveTo(180,437);
-    ctx.lineTo(140,523);ctx.lineTo(220,523);ctx.fill();
-    ctx.save();ctx.translate(180,454);ctx.rotate(angle);
-    line([[-140,0],[140,0]],15,aqua);
-    line([[-138,-4],[138,-4]],3,'#c9fff1');
-    ctx.restore();circle(180,454,14,dark);circle(180,454,7,gold);
-    if(!outcome?.win){
-      if(t>0)for(let i=1;i<=8 && t>.025*i;i++)circle(...flight(a,t-.025*i),5-i*.5,'#fff4d684');
-      sprite(candy,bx,by,18,'#fa7954');
-    }
-    if(pointer!==null)line(trail,3,white);
-  }
+ }
+ if(info.textContent!==s.msg)info.textContent=s.msg;
+ draw();frame=requestAnimationFrame(loop);
+}
+const ink='#272346',cream='#fff4d6',mint='#86ffdf',yellow='#ffca46';
+function fill(color){c.fillStyle=color;c.fill()}
+function stroke(color,w){c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function dot(x,y,r,col,ry=r,rot=0){
+ c.beginPath();c.ellipse(x,y,r,ry,rot,0,PI*2);fill(col)
+}
+function line(a,b,x,y,w,col){
+ c.beginPath();c.moveTo(a,b);c.lineTo(x,y);stroke(col,w)
+}
+function text(str,x,y,size,col){
+ c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillStyle=col;c.fillText(str,x,y)
+}
+function star(x,y,r,active=true){
+ c.beginPath();
+ for(let j=0;j<10;j++){
+  const a=PI*j/5-PI/2,d=r*(j%2?.53:1);
+  c.lineTo(x+cos(a)*d,y+sin(a)*d)
+ }
+ c.closePath();stroke(active?'#bd5b34':'#6779ab',r*.31);fill(active?yellow:'#344473');
+ if(active){stroke('#fff2a4',r*.13);dot(x-2,y-2,r*.16,cream)}
+}
+function sky(){
+ const g=c.createLinearGradient(0,0,0,560);
+ ['#162251','#344b93','#816ac1','#f29e9c'].forEach((v,j)=>g.addColorStop(j/3,v));
+ c.beginPath();c.roundRect(0,0,360,560,22);c.clip();c.fillStyle=g;c.fillRect(0,0,360,560);
+ for(let j=1;j<91;j++){
+  const x=j*83%360,y=j*j*17%456;
+  dot(x,y,.4+(j%4)*.28,'#ffffff88');
+  if(j%11===0)line(x,y-3,x,y+3,1,'#fff9')
+ }
+ dot(298,133,46,'#ffebb00c');dot(298,133,36,'#ffebb013');
+ dot(298,133,26,'#ffedbc');dot(287,141,5,'#f9cf9b');dot(296,148,3,'#f9cf9b');
+ for(let j=0;j<3;j++){
+  const col=['#e2bbec55','#a68ed5','#695eac'][j];
+  for(let i=0;i<10;i++)dot(i*43,456+39*j+34*sin(i*3.8+j*9),52,col,60);
+ }
+ dot(180,537,198,'#423e7c',38);dot(180,525,147,'#302e66',12);
+ text(String(s.i+1).padStart(2,'0')+'   '+levels[s.i][0],180,26,15,cream);
+ for(let j=0;j<3;j++)star(297+j*20,20,7,j<s.score);
+}
+function board(){
+ c.beginPath();c.moveTo(px,438);c.lineTo(145,517);c.lineTo(215,517);c.closePath();
+ stroke(ink,8);fill('#259999');stroke('#69e4ca',3);
+ line(141,519,219,519,14,ink);line(141,517,219,517,9,'#4ad8be');
+ c.save();c.translate(px,py);c.rotate(s.a);
+ line(-145,0,145,0,23,ink);line(-145,0,145,0,16,'#148a9b');
+ line(-145,-3,145,-3,10,'#49d9bd');line(-145,-7,145,-7,2,mint);
+ for(let j=-135;j<=-35;j+=20)line(j,-4,j+2,1,3,'#248e93');
+ line(103,-8,140,-8,6,'#ffb54d');c.restore();
+ dot(px,py,16,ink);dot(px,py,11,yellow);dot(px,py,6,'#bd5c31');dot(px-2,py-3,2,cream);
+ if(s.hit&&s.time-s.hit<.22){
+  const a=(s.time-s.hit)/.22;
+  for(let j=0;j<6;j++){let h=j*.6;dot(s.x+cos(h)*(25+22*a),s.y+24-sin(h)*34*a,4*(1-a),cream)}
+ }
+}
+function bunny(){
+ c.save();c.translate(s.x,s.y);
+ if(s.hit&&s.time-s.hit<.16){const q=.13*sin(PI*(s.time-s.hit)/.16);c.translate(0,25*q);c.scale(1+q,1-q)}
+ for(let j of [-1,1]){
+  dot(j*11,-21,8,ink,19,j*.2);dot(j*11,-21,6,cream,17,j*.2);dot(j*11,-23,3,'#ff9c93',11,j*.2);
+  dot(j*11,18,9,ink,5);dot(j*11,18,7,'#ffcc92',3)
+ }
+ dot(0,10,19,ink,10);dot(0,10,17,'#20d4c2',8);
+ dot(0,-2,24,ink,21);dot(0,-2,22,'#ffcc91',19);dot(0,-4,21.5,cream,17);
+ const happy=s.phase==='win';
+ for(let j of [-1,1]){
+  const x=10*j;
+  if(happy){c.beginPath();c.arc(x,-4,3,PI,2*PI);stroke(ink,2)}
+  else{dot(x+1,-5,2.8,ink,4);dot(x+2,-6,1,'white')}
+  dot(15*j,2,4,'#ff9d91',2.5)
+ }
+ const wide=s.phase==='fly'||s.phase==='drop';
+ dot(0,5,wide?8:4,ink,wide?7:3);dot(0,wide?8:6,wide?5:2,'#ff8183',wide?3:1.4);
+ c.restore()
+}
+function draw(){
+ c.save();c.setTransform(2.5,0,0,2.5,0,0);c.lineJoin=c.lineCap='round';
+ sky();board();
+ for(const [x,y,t] of s.fx){
+  const f=(s.time-t)/.38;
+  if(f<1)for(let j=0;j<8;j++)dot(x+cos(j*PI/4)*36*f,y+sin(j*PI/4)*36*f,4*(1-f),yellow);
+ }
+ for(const p of s.stars)if(!p.collected){
+  dot(...p,23+sin(s.time*4),'#ffce5222');star(...p,14)
+ }
+ for(const [u,v] of levels[s.i][3]){dot(u,v,9,ink);dot(u,v,6,'#98b5ec');dot(u,v,3,ink)}
+ for(const {u,v} of s.ropes){
+  line(u,v,s.x,s.y,6,ink);line(u,v,s.x,s.y,4,'#ed9645');
+  c.setLineDash([4,5]);line(u,v,s.x,s.y,3,'#ffe4a7');c.setLineDash([]);
+ }
+ if((s.i===0||s.i===6)&&s.phase==='hang'){
+  c.setLineDash([4,6]);line(s.x-49,104,s.x+49,104,2,'#ffffffbb');c.setLineDash([]);
+  dot(s.x-46*cos(s.time*3),104,6,'white');
+ }
+ bunny();
+ if(s.phase!=='win'){
+  s.trail.forEach(([x,y],j)=>{if(j%3===0)dot(x,y,1+j/4,'#fff1ba77')});
+  c.save();c.translate(s.bx,s.by);c.rotate(-s.flight*7);
+  dot(0,0,17,ink);dot(0,0,15,'#ff525d');
+  for(let j=0;j<5;j++){c.rotate(PI*.4);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(10,1,15,0);c.arc(0,0,15,0,.62);c.quadraticCurveTo(7,7,0,0);fill(cream)}
+  dot(-6,-7,3,'#ffffffba');c.restore();
+ }
+ if(s.bubble){
+  const [x,y]=s.bubble;
+  dot(x,y,31,'#52e6ff44');stroke('#a6faff',2.5);
+  c.beginPath();c.arc(x,y,26,.5,1.85);stroke('#ffcafc',3);
+  c.beginPath();c.arc(x,y,24,3.65,4.35);stroke('white',4);
+  dot(x+18,y-16,3,cream);
+  if(s.phase==='held'){c.beginPath();c.arc(x,y,37+3*sin(s.time*6),0,PI*2);stroke('#ffffffad',2)}
+ }
+ if(pointer!=null)path.slice(1).forEach(([x,y],j)=>line(...path[j],x,y,3,'white'));
+ c.restore()
+}
 })();

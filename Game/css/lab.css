@@ -13,30 +13,28 @@
   .menu-card .menu-btn{font-size:14px;padding:5px}
   .menu-card .menu-tagline,.menu-card .menu-stats{display:none}
 }
-#playlab {
-  position:fixed; inset:0; width:100%;height:100%;max-height:none;max-width:none;
-  box-sizing:border-box; margin:0; border:0;
-  padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);
-  color:#fffaf0; background:radial-gradient(ellipse at 50% 55%,#173c56,#06182f 78%);
-  font:600 15px system-ui,sans-serif;
-  user-select:none; -webkit-user-select:none; overscroll-behavior:none;
-}
-#playlab[open]{display:grid; grid-template-rows:auto 1fr auto; justify-items:center; gap:6px}
-#playlab header,#playlab footer {width:min(100%,460px);text-align:center}
-#playlab header,#playlab nav {display:flex;align-items:center;justify-content:space-between;gap:6px}
-#playlab strong {font:700 19px Fredoka,system-ui;letter-spacing:1px}
-#playlab small {display:block;color:#7de4da;font-size:12px;letter-spacing:1px}
-#playlab button {font:inherit;background:#173952;color:inherit;border:1px solid #39617c;border-radius:14px;padding:0 12px;min-height:44px;cursor:pointer;touch-action:manipulation}
-#playlab nav button {flex:1;padding:0}
-#playlab button[aria-pressed=true]{background:#74e4d2;color:#072539}
-#playlab button:active{transform:scale(.96)}
+#playlab{position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;margin:0;border:0;
+padding:calc(env(safe-area-inset-top) + 9px) 10px calc(env(safe-area-inset-bottom) + 9px);
+color:#fff9ec;background:radial-gradient(ellipse at center,#25396d,#0d1432 85%);font:600 14px system-ui,sans-serif;
+user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#playlab,#playlab *{box-sizing:border-box}
+#playlab[open]{display:grid;grid-template-rows:49px minmax(0,1fr) 47px 44px;justify-items:center;gap:5px}
+#playlab header,#playlab footer,#playlab nav{width:min(100%,450px);display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:center}
+#playlab strong{display:block;font:bold 17px system-ui;letter-spacing:2px}
+#playlab small{color:#80efe4;letter-spacing:2px;font:700 10px system-ui}
+#playlab button{background:#26375f;border:1px solid #455686;border-radius:13px;color:#e1eaff;min-height:40px;font:inherit;cursor:pointer;touch-action:manipulation;padding:0 12px}
+#playlab button:active{transform:scale(.95)}
+#playlab nav button{padding:0;flex:1;position:relative;border-radius:10px;font-size:13px}
+#playlab nav button[aria-current=true]{background:#78ebdd;border-color:#adfff0;color:#172944}
+#playlab nav button[data-stars]:after{content:attr(data-stars);font-size:7px;display:block;color:#ffcf63}
+#playlab nav button[aria-current=true]:after{color:#265979}
 #playlab canvas{display:block;width:100%;height:100%;min-height:0;object-fit:contain;touch-action:none;cursor:crosshair}
-#playlab output{display:block;margin-bottom:10px;font-size:clamp(13px,3.7vw,16px)}
-#playlab .action{width:100%;background:#ffcf56;color:#182637}
+#playlab footer{justify-content:center;gap:14px}
+#playlab output{font-size:clamp(12px,3.4vw,15px);color:#edf3ff;word-break:keep-all}
+#playlab .action{background:#ffd36e;color:#212346;min-width:100px}
 #playlab [hidden]{display:none}
 @media (orientation:landscape) and (max-height:540px){
-  #playlab[open]{grid-template-columns:55% 1fr;grid-template-rows:1fr 1fr;align-items:center}
-  #playlab canvas{grid-area:1 / 1 / 3 / 2}
-  #playlab strong{font-size:15px}
-  #playlab button{padding:0 8px}
-}
+#playlab[open]{grid-template-columns:1fr 42%;grid-template-rows:1fr 1fr 1fr;align-items:center}
+#playlab canvas{grid-area:1/1/4/2}
+#playlab nav{display:grid;grid-template-columns:repeat(5,1fr)}
+#playlab button{padding:0 6px}}
