@@ -9,24 +9,27 @@ const candySize=360*Physics.CANDY_RADIUS_NORM*2*1.648;
 const levels=[
  {name:'첫 반사',swing:.29,bg:4,start:[72,144],pins:[[72,39]],pads:[[72,403,12]],goal:[291,427],stars:[[72,291],[163,278],[237,314]],tip:'사탕이 판 위로 돌아올 때 줄을 잘라 봐'},
  {name:'바람 타기',swing:.33,bg:2,start:[65,134],pins:[[65,36]],bubble:[65,398],wind:[313,157,1],goal:[282,492],stars:[[65,311],[168,239],[278,104]],tip:'흔들리는 사탕을 물방울 안에 떨어뜨려 봐'},
- {name:'추와 별',bg:1,lever:1,pivot:209,arm:62,goal:[48,376],stars:[[263,288],[207,213,47,3.5],[103,295]],tip:'가운데 별이 내려오는 순간을 보고 추의 줄을 잘라 봐'},
- {name:'두 번의 반동',bg:4,start:[69,152],pins:[[69,48]],pads:[[69,353,16],[275,441,-30]],goal:[85,493],stars:[[155,268],[265,380],[190,371,46,3.2]],tip:'두 판의 기울기와 움직이는 별의 높이를 살펴봐'},
- {name:'돌아오는 길',bg:3,start:[110,161],pins:[[42,45],[173,45]],pads:[[269,424,-21]],goal:[49,466],stars:[[181,196],[260,345],[159,319]],tip:'왼쪽 줄을 자르고 오른쪽 판에 사탕을 떨어뜨려 봐'},
- {name:'역풍',bg:2,start:[291,136],pins:[[291,42]],bubble:[291,346],wind:[286,136,-1],pads:[[87,427,7]],goal:[243,440],stars:[[232,240],[90,83],[174,263]],tip:'물방울을 터뜨리는 높이에 따라 반동이 달라져'},
- {name:'움직이는 발판',bg:5,start:[118,141],pins:[[118,38]],pads:[[143,397,12,77,3.8]],goal:[309,419],stars:[[118,260],[194,276],[266,316]],tip:'레일을 따라 움직이는 판이 도착하기 전에 줄을 잘라 봐'},
- {name:'두 번째 비행',liftRate:1.35,bg:2,start:[61,139],pins:[[61,43]],bubble:[61,399],second:[180,429],wind:[299,211,1],goal:[300,491],stars:[[116,254],[180,349],[297,119]],tip:'첫 물방울에서 내려와 두 번째 물방울로 갈아타 봐'},
- {name:'먼저 올리기',bg:1,start:[268,137],pins:[[268,40]],lever:1,pivot:180,arm:110,bubble:[178,202],wind:[159,133,-1],goal:[143,321],stars:[[268,352],[227,288],[143,63,20,3.6]],tip:'사탕을 시소 오른쪽에 올린 뒤 추를 떨어뜨려 봐'},
- {name:'마지막 릴레이',bg:6,start:[52,145],pins:[[52,44]],lever:-1,pivot:140,arm:76,bubble:[144,207],wind:[193,82,1],pads:[[297,341,-7]],goal:[138,355],stars:[[101,268],[295,53],[162,265,11,3.8]],tip:'오른쪽 기류를 타고 경사판 위에서 물방울을 터뜨려 봐'}
+ {name:'추와 별',bg:1,lever:1,pivot:209,arm:63,weightY:267,reach:12,goal:[48,376],stars:[[263,288],[207,213,47,3.5],[78,310]],tip:'추를 축에서 멀리 떨어뜨릴수록 높이 날아가'},
+ {name:'두 번의 반동',swing:0.19,bg:4,start:[69,152],pins:[[69,48]],pads:[[69,353,16],[275,441,-30]],goal:[85,493],stars:[[155,268],[265,380],[190,371,46,3.2]],tip:'두 판의 기울기와 움직이는 별의 높이를 살펴봐'},
+ {name:'돌아오는 길',swing:0.115,bg:3,start:[110,161],pins:[[42,45],[173,45]],pads:[[269,424,-21]],goal:[49,466],stars:[[181,196],[260,345],[159,319]],tip:'왼쪽 줄을 자르고 오른쪽 판에 사탕을 떨어뜨려 봐'},
+ {name:'역풍',swing:0.245,bg:2,start:[291,136],pins:[[291,42]],bubble:[291,346],wind:[286,136,-1],pads:[[87,427,7]],goal:[243,440],stars:[[232,240],[90,83],[174,263]],tip:'물방울을 터뜨리는 높이에 따라 반동이 달라져'},
+ {name:'움직이는 발판',swing:0.15,bg:5,start:[118,141],pins:[[118,38]],pads:[[143,397,12,77,3.8]],goal:[309,419],stars:[[118,260],[194,276],[266,316]],tip:'레일을 따라 움직이는 판이 도착하기 전에 줄을 잘라 봐'},
+ {name:'두 번째 비행',swing:0.23,liftRate:1.35,bg:2,start:[61,139],pins:[[61,43]],bubble:[61,399],second:[180,429],wind:[299,211,1],goal:[300,491],stars:[[116,254],[180,349],[297,119]],tip:'첫 물방울에서 내려와 두 번째 물방울로 갈아타 봐'},
+ {name:'긴 포물선',bg:1,lever:1,pivot:180,arm:81,weightY:303,reach:21,len:110,goal:[50,132],stars:[[215,275],[166,159],[113,114]],tip:'추를 왼쪽 끝 가까이 떨어뜨려 높이 날려 봐'},
+ {name:'마지막 릴레이',bg:6,lever:-1,pivot:140,arm:86,weightY:302,reach:12,len:82,bubble:[179,212],wind:[193,96,1],pads:[[311,341,-7,0,1,34]],goal:[128,346],stars:[[102,272],[310,63],[262,220,17,3.8]],tip:'추의 착지점을 조절해 물방울에 사탕을 넣어 봐'}
 ];
 function create(i){
  const l=levels[i],d=l.lever||0,[x,y]=l.start||[l.pivot+88*d,464];
  const pins=(l.pins||[]).map(([u,v])=>({u,v,length:hypot(x-u,y-v)}));
- const weight=d?{x:l.pivot-d*l.arm,y:206,v:82,speed:0,cut:false}:null;
- return {l,i,x,y,pins,weight,loaded:!!d&&!pins.length,spent:false,a:.116*d,
+ const len=l.len||142;
+ const weight=d?{u:l.pivot-d*l.arm,x:l.pivot-d*l.arm,y:l.weightY,
+  v:l.weightY-len,length:len,angle:0,omega:-d*l.reach*sqrt(G/len)/len,
+  vx:-d*l.reach*sqrt(G/len),vy:0,cut:false}:null;
+ return {l,i,x,y,pins,weight,spent:false,a:.116*d,
   angle:0,omega:l.swing?l.swing*sqrt(G/pins[0].length):0,vx:l.swing?l.swing*sqrt(G*pins[0].length):0,vy:0,phase:pins.length?'rope':'rest',time:0,score:0,msg:l.tip,
   stars:l.stars.map(([x,y,amp,period])=>({x,y,base:y,amp,period})),
-  pads:(l.pads||[]).map(([x,y,degrees,travel=0,period=1])=>({
-   x,y,base:x,travel,period,a:degrees*PI/180,vx:0})),
+  pads:(l.pads||[]).map(([x,y,degrees,travel=0,period=1,half=52])=>({
+   x,y,half,base:x,travel,period,a:degrees*PI/180,vx:0})),
   bubble:l.bubble?.slice(),second:l.second?.slice(),trail:[],fx:[],events:[],snips:[]};
 }
 function burst(s,x,y,col){s.fx.push({x,y,col,t:s.time})}
@@ -48,10 +51,12 @@ function snip(s,x1,y1,x2,y2){
   hit=true;return true;
  }
  const w=s.weight;
- if(w&&!w.cut&&crosses(w.x,w.v,w.x,w.y))w.cut=true;
+ if(w&&!w.cut&&crosses(w.u,w.v,w.x,w.y)){
+  w.cut=true;s.msg='추가 떨어지는 중이야';
+ }
  if(s.phase==='rope'){
   s.pins=s.pins.filter(r=>!crosses(r.u,r.v,s.x,s.y));
-  if(!s.pins.length){s.phase='free';s.msg=s.l.lever?'사탕이 시소에 닿으면 추를 떨어뜨려 봐':s.l.bubble?'물방울을 만나면 위로 떠올라':'사탕의 움직임을 따라가 봐'}
+  if(!s.pins.length){s.phase='free';s.msg=s.l.bubble?'물방울을 만나면 위로 떠올라':'사탕의 움직임을 따라가 봐'}
   else if(hit)s.msg='원하는 방향으로 움직일 때 남은 줄을 잘라 봐';
  }
  if(hit)cue(s,'cut');
@@ -72,7 +77,7 @@ function reflect(s,p,oldX,oldY){
  if(before<0||after>0||before<=after)return;
  const f=before/(before-after);
  const along=(x0+(x1-x0)*f)*tx+(y0+(y1-y0)*f)*ty;
- if(abs(along)>52)return;
+ if(abs(along)>p.half)return;
  const vx=s.vx-p.vx,vy=s.vy,normal=vx*nx+vy*ny;
  if(normal>=0)return;
  const rebound=.75;
@@ -83,31 +88,54 @@ function reflect(s,p,oldX,oldY){
  p.hit=s.time;cue(s,'bounce');burst(s,s.x-17*nx,s.y-17*ny,'#b0ffef');
  s.msg='탄성판에 맞았어!';
 }
+// The same pendulum drives free weights and single ropes. Keep weight swings
+// periodic so a missed release window returns at the same place next cycle.
+function swing(obj,u,v,len,damping){
+ obj.omega-=dt*(G/len*sin(obj.angle)+damping*obj.omega);
+ obj.angle+=obj.omega*dt;
+ const dx=len*sin(obj.angle),dy=len*cos(obj.angle);
+ obj.x=u+dx;obj.y=v+dy;obj.vx=dy*obj.omega;obj.vy=-dx*obj.omega;
+}
+function seat(s){
+ const d=s.l.lever;
+ s.x=s.l.pivot+d*88*cos(s.a)+26*sin(s.a);
+ s.y=480+d*88*sin(s.a)-26*cos(s.a);
+}
 function lever(s){
  const w=s.weight,d=s.l.lever;
- if(!w||!w.cut)return;
+ if(!w)return;
  if(!s.spent){
-  w.speed+=G*dt;w.y+=w.speed*dt;
-  if(w.y<480-s.l.arm*sin(.116)-37)return;
-  if(!s.loaded)return finish(s,false,'추를 너무 일찍 놓았어. 사탕부터 올려 봐');
-  s.spent=true;s.hit=s.time;s.phase='launch';s.loaded=false;
-  s.speed=1.06*w.speed;cue(s,'bounce');burst(s,w.x,w.y+30,'#fff6a2');
+  // A small damped rock keeps the candy seated without sliding down the beam.
+  s.a=d*(.116+.043*sin(6*s.time)*Math.exp(-1.25*s.time));seat(s);
+  if(!w.cut){swing(w,w.u,w.v,w.length,0);return}
+  w.vy+=G*dt;w.x+=w.vx*dt;w.y+=w.vy*dt;
+  const dx=w.x-s.l.pivot,dy=w.y-480;
+  const normal=w.vy*cos(s.a)-w.vx*sin(s.a);
+  const depth=dy*cos(s.a)-dx*sin(s.a)+37;
+  if(depth<0)return;
+  w.arm=-d*(dx*cos(s.a)+dy*sin(s.a));
+  if(w.missed||w.arm>127.6||w.arm<24){
+   w.missed=true;
+   if(w.y>597)finish(s,false,w.arm>127.6?'판을 벗어났어. 조금 더 안쪽으로!':'축에서 더 멀리 떨어뜨려 봐');
+   return;
+  }
+  // Approximate energy transfer: tip speed grows with the moment arm, then
+  // saturates as the weight contributes more rotational inertia.
+  s.speed=2.23*normal*w.arm/hypot(105,w.arm);
+  s.hit=s.time;s.initialAngle=s.a;s.spent=true;s.phase='launch';
+  cue(s,'bounce');burst(s,w.x,w.y+30,'#fff6a2');
  }
  const t=s.time-s.hit;
  if(s.phase==='launch'){
-  s.a=d*Math.max(-.235,.116-t*s.speed/88);
-  s.x=s.l.pivot+d*88*cos(s.a)+26*sin(s.a);s.y=480+d*88*sin(s.a)-26*cos(s.a);
-
+  s.a=d*Math.max(-.235,d*s.initialAngle-t*s.speed/88);
+  seat(s);
   if(s.a*d<=-.235){
    s.phase='free';s.vx=-d*sin(.235)*s.speed;s.vy=-cos(.235)*s.speed;
-   s.msg=s.bubble?'사탕이 물방울에 닿을 때까지 기다려 봐':'별을 따라 날아간다!';
+   s.msg='축에서 '+Math.round(w.arm/127.6*100)+'% 지점에 착지';
   }
- }else{
-  s.a=d*(-.235+.095*sin((t-.048)*22)*Math.exp(-5*t));
- }
- // Keep the counterweight on its marked landing surface as the beam settles.
- w.x=s.l.pivot-d*s.l.arm*cos(s.a)+37*sin(s.a);
- w.y=480-d*s.l.arm*sin(s.a)-37*cos(s.a);
+ }else s.a=d*(-.235+.055*sin((t-.05)*22)*Math.exp(-6*t));
+ w.x=s.l.pivot-d*w.arm*cos(s.a)+37*sin(s.a);
+ w.y=480-d*w.arm*sin(s.a)-37*cos(s.a);
 }
 function step(s){
  s.time+=dt;
@@ -121,14 +149,15 @@ function step(s){
  for(const star of s.stars)if(star.amp&&!star.got)
   star.y=star.base+star.amp*sin(2*PI*s.time/star.period);
  if(s.phase==='rope'&&s.pins.length===l.pins.length){
-  if(l.swing){
-   // A damped pendulum transfers its instantaneous tangent velocity on release.
+  if(s.pins.length===1){
    const {u,v,length}=s.pins[0];
-   s.omega-=dt*(G/length*sin(s.angle)+.76*s.omega);
-   s.angle+=s.omega*dt;
-   const dx=length*sin(s.angle),dy=length*cos(s.angle);
-   s.x=u+dx;s.y=v+dy;s.vx=dy*s.omega;s.vy=-dx*s.omega;
-  }else s.y=l.start[1]-9*cos(15*s.time)*Math.exp(-5*s.time);
+   swing(s,u,v,length,.37);
+  }else{
+   // A pair of elastic ropes shares a short lateral sway at spawn.
+   const a=14*Math.exp(-1.2*s.time),q=4*s.time;
+   s.x=l.start[0]+a*sin(q);s.y=l.start[1]-a*.4*cos(q*2);
+   s.vx=a*(4*cos(q)-1.2*sin(q));s.vy=a*.4*(8*sin(q*2)+1.2*cos(q*2));
+  }
  }else if(s.phase==='free'||s.phase==='rope'){
   const oldX=s.x,oldY=s.y;
   s.vy+=G*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
@@ -139,9 +168,6 @@ function step(s){
    s.x=u+nx*length;s.y=v+ny*length;s.vx-=out*nx;s.vy-=out*ny;
   }
   if(s.phase==='free'){
-   if(l.lever&&!s.spent&&s.y>=464&&abs(s.x-l.pivot-l.lever*88)<32){
-    s.y=464;s.loaded=true;s.phase='rest';s.vx=s.vy=0;s.msg='준비 완료! 이제 추의 줄을 잘라 봐';cue(s,'click');
-   }
    for(const p of s.pads)reflect(s,p,oldX,oldY);
    if(s.bubble&&hypot(s.x-s.bubble[0],s.y-s.bubble[1])<=31){
     [s.x,s.y]=s.bubble;s.bubble=s.second;s.second=null;s.phase='lift';s.vy=-84*(l.liftRate||1);s.vx=0;s.trail=[];
@@ -160,8 +186,14 @@ function step(s){
  const [gx,gy]=l.goal;
  if(s.phase==='free'&&hypot(s.x-gx,s.y-gy-5)<38)
   return finish(s,true,(s.score===3?'완벽해!':'성공!')+'  ★ '+s.score+' / 3');
- if(s.phase==='free'&&s.y>gy+35&&s.vy>0&&s.x>-18&&s.x<378&&!s.bubble&&!s.pads.some(p=>p.y+52*abs(sin(p.a))>s.y)&&!l.lever)
+ if(s.phase==='free'&&s.y>gy+35&&s.vy>0&&s.x>-18&&s.x<378&&!s.bubble&&!s.pads.some(p=>p.y+p.half*abs(sin(p.a))>s.y)&&!l.lever)
   return finish(s,false,'조금 빗나갔어. 방향과 타이밍을 바꿔 봐');
+ if(s.phase==='free'&&s.spent&&(!l.bubble||s.bubble)){
+  // Once past the target or below it on descent, give a specific retry cue.
+  const [tx,ty]=s.bubble||l.goal;
+  if((tx-s.x)*l.lever>38)return finish(s,false,'너무 높아! 직전보다 축 쪽으로');
+  if(s.vy>0&&s.y>ty+45)return finish(s,false,'짧았어! 직전보다 판 끝 쪽으로');
+ }
  if(s.x< -22||s.x>382||s.y>590||s.y< -39)
   finish(s,false,s.phase==='lift'?'물방울을 조금 일찍 터뜨려 봐':l.pads?'판에 닿는 위치와 타이밍을 살펴봐':'줄을 자르는 순간을 바꿔 봐');
 }
@@ -179,7 +211,7 @@ document.body.append(lab);
 const find=q=>lab.querySelector(q),canvas=find('canvas'),c=canvas.getContext('2d'),next=find('.action'),info=find('output'),buttons=[...lab.querySelectorAll('nav button')];
 let s,frame,last,acc,pointer,path,audio,muted=false;
 
-const key='bitda.pendulum.v1',records=Array(10).fill(-1);
+const key='bitda.arc.v1',records=Array(10).fill(-1);
 try{
  const scores=JSON.parse(localStorage.getItem(key));
  records.forEach((_,i)=>{if(Number.isInteger(scores?.[i]))records[i]=clamp(scores[i],-1,3)});
@@ -191,19 +223,24 @@ function progress(){
 function sound(n){window.GameSettings?.play(n,{hit:true,distance:65,speed:700})}
 const slots=[...lab.querySelectorAll('.hud-star-slot')];
 function hud(){
- find('.level-badge').textContent='P · '+(s.i+1);
+ find('.level-badge').textContent='T · '+(s.i+1);
  slots.forEach((el,j)=>el.src=(j<s.score?star:empty).src);
 }
+const lastStrike=[];
 function reset(i){
+ if(s?.spent)lastStrike[s.i]=s.weight.arm;
  s=create(i);hud();path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
  buttons.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
+ if(lastStrike[i])s.msg='흰 삼각형은 직전에 추가 닿은 곳이야';
  info.textContent=s.msg;
  find('.chapter b').textContent=s.l.name;
  lab.style.backgroundImage='linear-gradient(#ffffff12,#ffffff12),url(img/backgrounds/ingame_bg0'+s.l.bg+'.webp)';
  progress();
 }
 buttons.forEach((b,i)=>{b.onpointerdown=e=>{if(e.isPrimary&&e.button===0)reset(i)};b.onclick=e=>{if(e.detail===0)reset(i)}});
-next.onclick=()=>reset(s.phase==='win'?(s.i+1)%10:s.i);
+function advance(){if(s.done)reset(s.phase==='win'?(s.i+1)%10:s.i)}
+next.onpointerdown=e=>{if(e.isPrimary&&e.button===0)advance()};
+next.onclick=e=>{if(e.detail===0)advance()};
 find('#again').onclick=()=>reset(s.i);
 find('#home').onclick=()=>{
  if(entry)return lab.close();
@@ -213,7 +250,7 @@ function openLab(){if(lab.open)return;reset(0);lab.showModal();frame=requestAnim
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10','pendulum10'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10','arc10'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
@@ -301,7 +338,7 @@ function pad(p){
   for(const x of [left,right]){dot(x,p.y+49,8,ink);dot(x,p.y+49,4,yellow)}
   line(p.x,p.y+49,p.x,p.y+27,14,ink);
  }
- c.save();c.translate(p.x,p.y);c.rotate(p.a);
+ c.save();c.translate(p.x,p.y);c.rotate(p.a);c.scale(p.half/52,1);
  for(const x of [-31,31]){
   c.beginPath();c.moveTo(x,46);
   for(let j=0;j<=4;j++)c.lineTo(x+(j%2?5:-5),44-j*(16-press)/4);
@@ -335,15 +372,26 @@ function board(){
  c.rotate(s.a);box(-127.6,-7,255.2,14,7,'#ffb341');
  line(-119,-3,119,-3,2.6,'#ffeb91');
  for(const d of [-1,1]){
-  const pos=d===s.l.lever?88:s.l.arm;
-  line((pos-21)*d,-6,(pos+21)*d,-6,4,d===s.l.lever?'#60e9c7':'#ee6857');
+  if(d===s.l.lever)line(67*d,-6,109*d,-6,4,'#60e9c7');
+  else{
+   for(let j=0;j<5;j++){
+    const r=21+20*j;
+    line(r*d,-5,(r+16)*d,-5,4,['#ffdc7e','#ffb556','#ff8d50','#fa6250','#df4047'][j]);
+    line(r*d,0,r*d,4,2,ink);
+   }
+  }
   dot(118*d,0,2.5,ink);
  }
+ if(!s.spent&&lastStrike[s.i]){
+  const x=-s.l.lever*lastStrike[s.i];
+  c.beginPath();c.moveTo(x,-9);c.lineTo(x-7,-21);c.lineTo(x+7,-21);c.closePath();
+  fill('#fff');stroke(ink,2);
+ }
  dot(0,0,12,ink);dot(0,0,8,'#64e4d1');dot(0,0,4,'#146479');c.restore();
- if(!w.cut)cord(w.x,w.v,w.x,w.y);
- anchor(s.l.pivot-s.l.lever*s.l.arm,w.v);
+ if(!w.cut)cord(w.u,w.v,w.x,w.y);
+ anchor(w.u,w.v);
  if(w.y<605){
-  c.save();c.translate(w.x,w.y);if(s.spent)c.rotate(s.a);
+  c.save();c.translate(w.x,w.y);if(s.spent)c.rotate(s.a);else if(!w.cut)c.rotate(-w.angle);
   box(-13,-33,26,20,9,'#7794ae');box(-7,-28,14,10,4,ink,null);
   box(-27,-23,54,53,13,'#34435b');box(-26,-23,52,44,12,'#68809e');
   line(-14,-17,13,-17,3,'#b3ccdb');arrow(0,2,1,PI/2,yellow);c.restore();
