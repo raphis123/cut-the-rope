@@ -7,23 +7,23 @@ const candySize=360*Physics.CANDY_RADIUS_NORM*2*1.648;
 // Pads [x,y,angle in degrees,travel,period] use screen-space clockwise angles.
 // The centre of the contact plane is one candy radius above the visible rubber.
 const levels=[
- {name:'첫 반사',bg:4,start:[72,144],pins:[[72,39]],pads:[[72,403,12]],goal:[291,427],stars:[[72,291],[163,278],[237,314]],tip:'줄을 잘라 경사진 판에서 튀는 방향을 살펴봐'},
- {name:'바람 타기',bg:2,start:[65,134],pins:[[65,36]],bubble:[65,398],wind:[313,157,1],goal:[282,492],stars:[[65,311],[168,239],[278,104]],tip:'오른쪽으로 흐르는 바람에 물방울을 맡겨 봐'},
- {name:'추와 별',bg:1,lever:1,goal:[62,355],stars:[[234,288],[155,201,53,3.5],[83,279]],tip:'가운데 별이 내려오는 순간을 보고 추의 줄을 잘라 봐'},
+ {name:'첫 반사',swing:.29,bg:4,start:[72,144],pins:[[72,39]],pads:[[72,403,12]],goal:[291,427],stars:[[72,291],[163,278],[237,314]],tip:'사탕이 판 위로 돌아올 때 줄을 잘라 봐'},
+ {name:'바람 타기',swing:.33,bg:2,start:[65,134],pins:[[65,36]],bubble:[65,398],wind:[313,157,1],goal:[282,492],stars:[[65,311],[168,239],[278,104]],tip:'흔들리는 사탕을 물방울 안에 떨어뜨려 봐'},
+ {name:'추와 별',bg:1,lever:1,pivot:209,arm:62,goal:[48,376],stars:[[263,288],[207,213,47,3.5],[103,295]],tip:'가운데 별이 내려오는 순간을 보고 추의 줄을 잘라 봐'},
  {name:'두 번의 반동',bg:4,start:[69,152],pins:[[69,48]],pads:[[69,353,16],[275,441,-30]],goal:[85,493],stars:[[155,268],[265,380],[190,371,46,3.2]],tip:'두 판의 기울기와 움직이는 별의 높이를 살펴봐'},
  {name:'돌아오는 길',bg:3,start:[110,161],pins:[[42,45],[173,45]],pads:[[269,424,-21]],goal:[49,466],stars:[[181,196],[260,345],[159,319]],tip:'왼쪽 줄을 자르고 오른쪽 판에 사탕을 떨어뜨려 봐'},
- {name:'역풍',bg:2,start:[291,136],pins:[[291,42]],bubble:[291,346],wind:[286,136,-1],pads:[[87,427,7]],goal:[243,430],stars:[[232,240],[90,83],[174,263]],tip:'물방울을 터뜨리는 높이에 따라 반동이 달라져'},
+ {name:'역풍',bg:2,start:[291,136],pins:[[291,42]],bubble:[291,346],wind:[286,136,-1],pads:[[87,427,7]],goal:[243,440],stars:[[232,240],[90,83],[174,263]],tip:'물방울을 터뜨리는 높이에 따라 반동이 달라져'},
  {name:'움직이는 발판',bg:5,start:[118,141],pins:[[118,38]],pads:[[143,397,12,77,3.8]],goal:[309,419],stars:[[118,260],[194,276],[266,316]],tip:'레일을 따라 움직이는 판이 도착하기 전에 줄을 잘라 봐'},
  {name:'두 번째 비행',liftRate:1.35,bg:2,start:[61,139],pins:[[61,43]],bubble:[61,399],second:[180,429],wind:[299,211,1],goal:[300,491],stars:[[116,254],[180,349],[297,119]],tip:'첫 물방울에서 내려와 두 번째 물방울로 갈아타 봐'},
- {name:'먼저 올리기',bg:1,start:[268,137],pins:[[268,40]],lever:1,bubble:[87,269],wind:[192,118,1],goal:[187,353],stars:[[268,349],[159,203],[187,73]],tip:'사탕을 시소 오른쪽에 올린 뒤 추를 떨어뜨려 봐'},
- {name:'마지막 릴레이',bg:6,start:[92,145],pins:[[92,44]],lever:-1,bubble:[273,269],wind:[211,128,-1],pads:[[160,342,-9]],goal:[49,217],stars:[[192,204],[160,64],[106,249]],tip:'시소로 물방울을 맞히고 왼쪽 기류를 타 봐'}
+ {name:'먼저 올리기',bg:1,start:[268,137],pins:[[268,40]],lever:1,pivot:180,arm:110,bubble:[178,202],wind:[159,133,-1],goal:[143,321],stars:[[268,352],[227,288],[143,63,20,3.6]],tip:'사탕을 시소 오른쪽에 올린 뒤 추를 떨어뜨려 봐'},
+ {name:'마지막 릴레이',bg:6,start:[52,145],pins:[[52,44]],lever:-1,pivot:140,arm:76,bubble:[144,207],wind:[193,82,1],pads:[[297,341,-7]],goal:[138,355],stars:[[101,268],[295,53],[162,265,11,3.8]],tip:'오른쪽 기류를 타고 경사판 위에서 물방울을 터뜨려 봐'}
 ];
 function create(i){
- const l=levels[i],d=l.lever||0,[x,y]=l.start||[180+88*d,464];
+ const l=levels[i],d=l.lever||0,[x,y]=l.start||[l.pivot+88*d,464];
  const pins=(l.pins||[]).map(([u,v])=>({u,v,length:hypot(x-u,y-v)}));
- const weight=d?{x:180-d*88,y:206,v:82,speed:0,cut:false}:null;
+ const weight=d?{x:l.pivot-d*l.arm,y:206,v:82,speed:0,cut:false}:null;
  return {l,i,x,y,pins,weight,loaded:!!d&&!pins.length,spent:false,a:.116*d,
-  vx:0,vy:0,phase:pins.length?'rope':'rest',time:0,score:0,msg:l.tip,
+  angle:0,omega:l.swing?l.swing*sqrt(G/pins[0].length):0,vx:l.swing?l.swing*sqrt(G*pins[0].length):0,vy:0,phase:pins.length?'rope':'rest',time:0,score:0,msg:l.tip,
   stars:l.stars.map(([x,y,amp,period])=>({x,y,base:y,amp,period})),
   pads:(l.pads||[]).map(([x,y,degrees,travel=0,period=1])=>({
    x,y,base:x,travel,period,a:degrees*PI/180,vx:0})),
@@ -88,24 +88,26 @@ function lever(s){
  if(!w||!w.cut)return;
  if(!s.spent){
   w.speed+=G*dt;w.y+=w.speed*dt;
-  if(w.y<429)return;
+  if(w.y<480-s.l.arm*sin(.116)-37)return;
   if(!s.loaded)return finish(s,false,'추를 너무 일찍 놓았어. 사탕부터 올려 봐');
   s.spent=true;s.hit=s.time;s.phase='launch';s.loaded=false;
-  s.speed=1.06*w.speed;cue(s,'bounce');burst(s,w.x,447,'#fff6a2');
+  s.speed=1.06*w.speed;cue(s,'bounce');burst(s,w.x,w.y+30,'#fff6a2');
  }
  const t=s.time-s.hit;
  if(s.phase==='launch'){
   s.a=d*Math.max(-.235,.116-t*s.speed/88);
-  s.x=180+d*88*cos(s.a)+26*sin(s.a);s.y=480+d*88*sin(s.a)-26*cos(s.a);
-  w.y=480-d*88*sin(s.a)-40;
+  s.x=s.l.pivot+d*88*cos(s.a)+26*sin(s.a);s.y=480+d*88*sin(s.a)-26*cos(s.a);
+
   if(s.a*d<=-.235){
    s.phase='free';s.vx=-d*sin(.235)*s.speed;s.vy=-cos(.235)*s.speed;
    s.msg=s.bubble?'사탕이 물방울에 닿을 때까지 기다려 봐':'별을 따라 날아간다!';
   }
  }else{
   s.a=d*(-.235+.095*sin((t-.048)*22)*Math.exp(-5*t));
-  w.x-=d*dt*140;w.y+=dt*280;
  }
+ // Keep the counterweight on its marked landing surface as the beam settles.
+ w.x=s.l.pivot-d*s.l.arm*cos(s.a)+37*sin(s.a);
+ w.y=480-d*s.l.arm*sin(s.a)-37*cos(s.a);
 }
 function step(s){
  s.time+=dt;
@@ -119,8 +121,14 @@ function step(s){
  for(const star of s.stars)if(star.amp&&!star.got)
   star.y=star.base+star.amp*sin(2*PI*s.time/star.period);
  if(s.phase==='rope'&&s.pins.length===l.pins.length){
-  // Small damped stretch on entry, no random initial velocities.
-  s.y=l.start[1]-9*cos(15*s.time)*Math.exp(-5*s.time);
+  if(l.swing){
+   // A damped pendulum transfers its instantaneous tangent velocity on release.
+   const {u,v,length}=s.pins[0];
+   s.omega-=dt*(G/length*sin(s.angle)+.76*s.omega);
+   s.angle+=s.omega*dt;
+   const dx=length*sin(s.angle),dy=length*cos(s.angle);
+   s.x=u+dx;s.y=v+dy;s.vx=dy*s.omega;s.vy=-dx*s.omega;
+  }else s.y=l.start[1]-9*cos(15*s.time)*Math.exp(-5*s.time);
  }else if(s.phase==='free'||s.phase==='rope'){
   const oldX=s.x,oldY=s.y;
   s.vy+=G*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
@@ -131,10 +139,10 @@ function step(s){
    s.x=u+nx*length;s.y=v+ny*length;s.vx-=out*nx;s.vy-=out*ny;
   }
   if(s.phase==='free'){
-   if(l.lever&&!s.spent&&s.y>=464&&abs(s.x-180-l.lever*88)<32){
+   if(l.lever&&!s.spent&&s.y>=464&&abs(s.x-l.pivot-l.lever*88)<32){
     s.y=464;s.loaded=true;s.phase='rest';s.vx=s.vy=0;s.msg='준비 완료! 이제 추의 줄을 잘라 봐';cue(s,'click');
    }
-   if(!l.lever||!s.bubble)for(const p of s.pads)reflect(s,p,oldX,oldY);
+   for(const p of s.pads)reflect(s,p,oldX,oldY);
    if(s.bubble&&hypot(s.x-s.bubble[0],s.y-s.bubble[1])<=31){
     [s.x,s.y]=s.bubble;s.bubble=s.second;s.second=null;s.phase='lift';s.vy=-84*(l.liftRate||1);s.vx=0;s.trail=[];
     s.msg=s.bubble?'두 번째 물방울 위에서 톡 눌러 봐':'원하는 위치에서 물방울을 톡 눌러 봐';cue(s,'click');
@@ -171,7 +179,7 @@ document.body.append(lab);
 const find=q=>lab.querySelector(q),canvas=find('canvas'),c=canvas.getContext('2d'),next=find('.action'),info=find('output'),buttons=[...lab.querySelectorAll('nav button')];
 let s,frame,last,acc,pointer,path,audio,muted=false;
 
-const key='bitda.slopes.v1',records=Array(10).fill(-1);
+const key='bitda.pendulum.v1',records=Array(10).fill(-1);
 try{
  const scores=JSON.parse(localStorage.getItem(key));
  records.forEach((_,i)=>{if(Number.isInteger(scores?.[i]))records[i]=clamp(scores[i],-1,3)});
@@ -183,7 +191,7 @@ function progress(){
 function sound(n){window.GameSettings?.play(n,{hit:true,distance:65,speed:700})}
 const slots=[...lab.querySelectorAll('.hud-star-slot')];
 function hud(){
- find('.level-badge').textContent='S · '+(s.i+1);
+ find('.level-badge').textContent='P · '+(s.i+1);
  slots.forEach((el,j)=>el.src=(j<s.score?star:empty).src);
 }
 function reset(i){
@@ -205,7 +213,7 @@ function openLab(){if(lab.open)return;reset(0);lab.showModal();frame=requestAnim
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
@@ -285,10 +293,6 @@ function anchor(u,v){
  dot(u,v,5,ink);dot(u-3,v-6,2,'#fff');
 }
 function pad(p){
- if(s.l.lever&&(s.bubble||!s.spent)){
-  c.save();c.translate(p.x,p.y);c.rotate(p.a);c.setLineDash([5,5]);
-  box(-52,17,104,13,5,'#6affcc44','#f2fffb',2);c.restore();return;
- }
  const t=s.time-(p.hit??-1),press=t<.22?7*sin(t*PI/.22):0;
  if(p.travel){
   const left=p.base-p.travel,right=p.base+p.travel;
@@ -325,20 +329,21 @@ function wind(){
 }
 function board(){
  const w=s.weight;
- c.save();c.translate(180,480);
+ c.save();c.translate(s.l.pivot,480);
  c.beginPath();c.moveTo(-34,54);c.lineTo(0,-7);c.lineTo(34,54);c.closePath();
  fill('#ffb134');stroke(ink,3);box(-42,48,84,10,5,'#137987');
  c.rotate(s.a);box(-127.6,-7,255.2,14,7,'#ffb341');
  line(-119,-3,119,-3,2.6,'#ffeb91');
  for(const d of [-1,1]){
-  line(68*d,-6,109*d,-6,4,d===s.l.lever?'#60e9c7':'#ee6857');
+  const pos=d===s.l.lever?88:s.l.arm;
+  line((pos-21)*d,-6,(pos+21)*d,-6,4,d===s.l.lever?'#60e9c7':'#ee6857');
   dot(118*d,0,2.5,ink);
  }
  dot(0,0,12,ink);dot(0,0,8,'#64e4d1');dot(0,0,4,'#146479');c.restore();
  if(!w.cut)cord(w.x,w.v,w.x,w.y);
- anchor(180-s.l.lever*88,w.v);
+ anchor(s.l.pivot-s.l.lever*s.l.arm,w.v);
  if(w.y<605){
-  c.save();c.translate(w.x,w.y);if(s.spent)c.rotate(-s.l.lever*(s.time-s.hit)*6);
+  c.save();c.translate(w.x,w.y);if(s.spent)c.rotate(s.a);
   box(-13,-33,26,20,9,'#7794ae');box(-7,-28,14,10,4,ink,null);
   box(-27,-23,54,53,13,'#34435b');box(-26,-23,52,44,12,'#68809e');
   line(-14,-17,13,-17,3,'#b3ccdb');arrow(0,2,1,PI/2,yellow);c.restore();
@@ -358,18 +363,13 @@ function draw(){
   c.save();c.globalAlpha=1-f;cord(q.u,q.v,q.u+(q.x-q.u)*(1-f)+sin(f*PI)*12,q.v+(q.y-q.v)*(1-f));c.restore();
  }
  for(const [i,p] of s.stars.entries())if(!p.got){
-  if(p.amp){
-   c.save();c.setLineDash([3,6]);line(p.x,p.base-p.amp,p.x,p.base+p.amp,3,'#fff9d9bd');c.restore();
-  }
   const wave=sin(t*3+i*2);
-  dot(p.x,p.y,21+wave*2,'#fff9ba54');sprite(star,p.x,p.y,36+wave*2);
+  if(p.amp)sprite(bubble,p.x,p.y,55+2*wave);
+  else dot(p.x,p.y,21+wave*2,'#fff9ba54');
+  sprite(star,p.x,p.y,36+wave*2);
  }
  if(s.second)sprite(bubble,...s.second,70+2*sin(t*3));
- if(s.bubble){
-  if(s.weight&&!s.spent){
-   c.save();c.setLineDash([4,5]);dot(...s.bubble,29,"#b7fbff47");stroke("#fff",2);c.restore();
-  }else sprite(bubble,...s.bubble,(70+2*sin(t*3))*Math.min(1,(t-(s.hit??-1))*5));
- }
+ if(s.bubble)sprite(bubble,...s.bubble,70+2*sin(t*3));
  dot(gx,gy+41,37,'#27234645',6);
  const won=s.phase==='win',framesNow=s.phase==='lose'?sad:idle;
  const pic=won?eat[Math.min(4,Math.floor(age*14))]:framesNow[Math.floor(t*5)%framesNow.length];
