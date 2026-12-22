@@ -1,5 +1,5 @@
 const prefix='bitda:'+self.registration.scope+':';
-const version=prefix+'20261222.lab10a';
+const version=prefix+'20261222.lab10b';
 const assets=[
   './js/lab.js', './css/lab.css',
   './audio/cut-swipe-air.wav',
