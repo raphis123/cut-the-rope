@@ -46,3 +46,25 @@ user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #playlab .hud-buttons button{width:38px;height:38px;min-width:0;padding:0}
 #playlab .level-badge{white-space:nowrap;padding:4px 10px}
 @media (orientation:landscape) and (max-height:540px){#playlab header.hud{width:100%;padding:3px}#playlab .hud-star-slot{width:22px}}
+#playlab[open]{grid-template-rows:49px 29px minmax(0,1fr) 48px 44px}
+#playlab .chapter{display:flex;align-items:center;justify-content:space-between;width:min(100%,430px);padding:0 4px}
+#playlab .chapter b,#playlab .chapter span{background:#272346df;color:white;padding:4px 12px;border-radius:20px;font:700 13px system-ui}
+#playlab .chapter span{color:#ffdf6e;font-variant-numeric:tabular-nums}
+#playlab .action{white-space:nowrap}
+#playlab nav .lvl-cell{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#playlab nav button[data-stars]:after{position:static;display:block;font-size:8px;line-height:9px}
+#playlab canvas{min-width:0}
+@media (orientation:landscape) and (max-height:540px){
+#playlab[open]{grid-template-rows:50px 32px 1fr 100px}
+#playlab canvas{grid-area:1/1/5/2}
+#playlab .chapter{padding:0}
+#playlab .chapter b,#playlab .chapter span{padding:4px 7px}
+}
+#playlab .btn-icon,#playlab nav .lvl-cell{touch-action:manipulation}
+#playlab nav button[aria-current=true]{outline:2px solid #fff;outline-offset:1px}
+#playlab .action{background:#ffd65f;box-shadow:1px 2px #2d3436}
+@media (max-width:360px){
+#playlab nav{gap:3px}
+#playlab nav button[data-stars]:after{font-size:7px}
+#playlab footer{gap:5px}
+}

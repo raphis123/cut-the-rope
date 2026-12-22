@@ -1,5 +1,5 @@
 const prefix='bitda:'+self.registration.scope+':';
-const version=prefix+'20261222.typeA2';
+const version=prefix+'20261223.relay10';
 const assets=[
   './js/lab.js', './css/lab.css',
   './audio/cut-swipe-air.wav',
@@ -100,10 +100,10 @@ self.addEventListener('activate',event=>{
     const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==version);
     await Promise.all(old.map(k=>caches.delete(k)));
     await self.clients.claim();
-    // Refresh only explicitly requested Type A test sessions still running the old app.
+    // Refresh only explicitly requested Relay test sessions still running the old app.
     for(const client of await self.clients.matchAll({type:"window"})){
       const url=new URL(client.url);
-      if(url.href.startsWith(base) && url.searchParams.get("v")==="typeA2")
+      if(old.length && url.href.startsWith(base) && url.searchParams.get("v")==="relay10")
         await client.navigate(client.url).catch(()=>{});
     }
   })());
