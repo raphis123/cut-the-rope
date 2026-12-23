@@ -26,7 +26,17 @@ const levels=[
  {name:'돌아온 포물선',bg:1,lever:1,pivot:180,arm:99,weightY:303,reach:11,len:110,pads:[[58,127,86,0,1,55]],goal:[166,335],stars:[[215,275],[149,117],[99,245]],tip:'추를 판 끝에 떨어뜨려 왼쪽 벽까지 날려 봐'},
  {name:'공중 환승',swing:.22,bg:2,start:[65,133],pins:[[65,36]],pads:[[65,414,14]],bubble:[219,292],shuttle:[45,3.4],wind:[257,182,1],goal:[306,207],stars:[[65,251],[143,273],[302,93]],tip:'반동으로 물방울에 올라탄 뒤 바람을 타 봐'},
  {name:'엇갈린 반동',swing:.19,bg:3,start:[69,152],pins:[[69,48]],pads:[[77,353,16,20,3.1],[268,441,-30,0,1,57,10,3.7]],goal:[85,493],stars:[[155,268],[265,380],[190,371,26,3.2,1]],tip:'두 번째 판이 기울어지는 박자를 살펴봐'},
- {name:'하늘 한 바퀴',bg:6,lever:1,pivot:220,arm:92,weightY:302,reach:8,len:82,bubble:[196,212],shuttle:[24,3.6],wind:[193,96,-1],pads:[[65,341,7,0,1,34]],goal:[208,339],stars:[[258,272],[67,63],[92,183,17,3.8]],tip:'날아오는 물방울에 올라타 왼쪽 판까지 건너가 봐'}
+ {name:'하늘 한 바퀴',bg:6,lever:1,pivot:220,arm:92,weightY:302,reach:8,len:82,bubble:[196,212],shuttle:[24,3.6],wind:[193,96,-1],pads:[[65,341,7,0,1,34]],goal:[208,339],stars:[[258,272],[67,63],[92,183,17,3.8]],tip:'날아오는 물방울에 올라타 왼쪽 판까지 건너가 봐'},
+ {name:'핀볼 한 방',bg:4,start:[103,135],pins:[[103,38]],swing:.08,bumps:[[95,407]],goal:[295,435],stars:[[103,259],[176,230],[258,304]],tip:'범퍼의 오른쪽 어깨를 맞혀 봐'},
+ {name:'벽 타고 복귀',bg:5,start:[256,132],pins:[[256,36]],swing:.14,bumps:[[278,400]],pads:[[55,304,90,0,1,85]],goal:[153,466],stars:[[256,246],[162,263],[69,292]],tip:'둥근 범퍼에서 왼쪽 벽으로 튕겨 봐'},
+ {name:'달리는 벨트',bg:3,start:[74,134],pins:[[74,39]],swing:.34,belt:[40,186,290,175],goal:[299,464],stars:[[78,220],[152,285],[243,335,20,3]],tip:'오른쪽으로 흔들릴 때 놓으면 벨트 끝에서 더 멀리 날아가'},
+ {name:'벨트 역주행',bg:2,start:[286,134],pins:[[286,39]],swing:.32,belt:[173,323,242,-157],pads:[[72,432,27]],goal:[266,463],stars:[[223,242],[103,328],[174,352]],tip:'왼쪽으로 달려 판을 밟고 반대편으로 건너가 봐'},
+ {name:'회전 투수',bg:1,start:[102,133],pins:[[102,38]],swing:.23,rotor:[112,324,1],goal:[303,428],stars:[[101,207],[173,291],[242,338]],tip:'보라색 원에 잡히면 화면을 톡 눌러 던져 봐'},
+ {name:'회전과 반사',bg:6,start:[251,133],pins:[[251,38]],swing:.25,rotor:[247,279,-1],pads:[[73,403,26]],goal:[272,449],stars:[[178,230],[76,322],[164,302]],tip:'회전 중 왼쪽 판을 향할 때 화면을 톡 눌러 봐'},
+ {name:'가속 링',bg:5,start:[74,138],pins:[[74,37]],swing:.26,jet:[75,365,-52,463,16,3.6],goal:[296,408],stars:[[74,251],[161,287],[253,326]],tip:'링의 화살표가 가리키는 각도로 발사돼'},
+ {name:'시소와 링',bg:1,lever:1,pivot:176,arm:72,weightY:280,reach:16,len:86,jet:[194,237,-121,515,17,3.5],goal:[52,96],stars:[[236,322],[146,174],[116,121]],tip:'추의 착지점과 링이 기우는 순간을 함께 봐'},
+ {name:'벨트 핀볼',bg:4,start:[80,139],pins:[[80,41]],swing:.13,belt:[36,158,254,178],bumps:[[282,450]],goal:[63,462],stars:[[128,254],[219,308],[160,366]],tip:'벨트 끝에서 날아가 범퍼의 왼쪽을 맞혀 봐'},
+ {name:'궤도 탈출',bg:6,start:[93,131],pins:[[93,35]],swing:.24,rotor:[96,288,1],jet:[267,337,165,525,13,4],goal:[61,481],stars:[[169,244],[209,357],[138,408]],tip:'회전 팔에서 링으로 던져 왼쪽 아래로 돌아와 봐'}
 ];
 const weightHalf=13.5;
 function create(i){
@@ -75,6 +85,10 @@ function snip(s,x1,y1,x2,y2){
 }
 function tap(s,x,y){
  if(s.done)return;
+ if(s.phase==='spin'){
+  const d=s.l.rotor[2];s.vx=-d*330*sin(s.theta);s.vy=d*330*cos(s.theta);
+  s.phase='free';s.released=true;s.msg='접선 방향으로 출발!';cue(s,'cut');return;
+ }
  if(s.phase==='lift'&&hypot(s.x-x,s.y-y)<47){
   s.phase='free';s.vx*=.12;s.vy=25;s.trail=[];s.msg='물방울이 터졌어!';
   cue(s,'pop');burst(s,s.x,s.y,'#bfffff');return;
@@ -159,6 +173,34 @@ function lever(s){
  w.x=s.l.pivot-d*w.arm*cos(s.a)+37*sin(s.a);
  w.y=480-d*w.arm*sin(s.a)-37*cos(s.a);
 }
+// Each device uses the same fixed step as the pendulum.
+function devices(s,oldY){
+ const {belt,rotor,jet,bumps}=s.l;
+ if(belt&&oldY<belt[2]&&s.y>=belt[2]&&s.x>=belt[0]&&s.x<=belt[1]){
+  s.phase='ride';s.y=belt[2];s.vy=0;s.vx=belt[3]+s.vx*.68;
+  cue(s,'click');s.msg='벨트 끝까지 속도를 실어 봐';return;
+ }
+ if(rotor&&!s.released&&hypot(s.x-rotor[0],s.y-rotor[1])<=68){
+  s.phase='spin';s.theta=Math.atan2(s.y-rotor[1],s.x-rotor[0]);
+  s.msg='화살표 방향으로 던지려면 화면을 톡!';cue(s,'click');return;
+ }
+ if(jet&&!s.fired&&hypot(s.x-jet[0],s.y-jet[1])<=32){
+  const a=jetAngle(jet,s.time);
+  s.fired=s.time;s.vx=jet[3]*cos(a);s.vy=jet[3]*sin(a);
+  s.x=jet[0];s.y=jet[1];burst(s,s.x,s.y,'#81fffa');cue(s,'bounce');s.msg='링을 통과했어!';
+ }
+ for(const [x,y] of bumps||[]){
+  const dx=s.x-x,dy=s.y-y,r=hypot(dx,dy);
+  if(r>51||!r)continue;
+  const nx=dx/r,ny=dy/r,v=s.vx*nx+s.vy*ny;
+  if(v>=0)continue;
+  const kick=Math.max(310,-v*.84);
+  s.vx+=(kick-v)*nx;s.vy+=(kick-v)*ny;
+  s.x=x+nx*51;s.y=y+ny*51;s.bump=s.time;
+  cue(s,'bounce');burst(s,s.x,s.y,'#ffafab');s.msg='범퍼에 맞았어!';
+ }
+}
+function jetAngle(j,t){return (j[2]+j[4]*sin(2*PI*t/j[5]))*PI/180}
 function step(s){
  s.time+=dt;
  if(s.done)return;
@@ -199,11 +241,20 @@ function step(s){
   }
   if(s.phase==='free'){
    for(const p of s.pads)reflect(s,p,oldX,oldY);
+   if(l.belt||l.rotor||l.jet||l.bumps)devices(s,oldY);
    if(s.bubble&&hypot(s.x-s.bubble[0],s.y-s.bubble[1])<=31){
     [s.x,s.y]=s.bubble;s.bubble=s.second;s.second=null;s.phase='lift';s.vy=-84*(l.liftRate||1);s.vx=0;s.trail=[];
     s.msg=s.bubble?'두 번째 물방울 위에서 톡 눌러 봐':'원하는 위치에서 물방울을 톡 눌러 봐';cue(s,'click');
    }
   }
+ }else if(s.phase==='ride'){
+  s.x+=s.vx*dt;
+  if(s.x<l.belt[0]||s.x>l.belt[1])s.phase='free';
+ }else if(s.phase==='spin'){
+  const [x,y,d]=l.rotor;
+  s.theta+=d*3.5*dt;
+  s.x=x+68*cos(s.theta);s.y=y+68*sin(s.theta);
+  s.vx=-d*330*sin(s.theta);s.vy=d*330*cos(s.theta);
  }else if(s.phase==='fall'){
   if(!s.weight?.missed||abs(s.x-l.pivot)>128)s.vy+=G*dt;
   s.x+=s.vx*dt;s.y+=s.vy*dt;
@@ -220,7 +271,7 @@ function step(s){
  if(s.phase==='free'&&hypot(s.x-gx,s.y-gy-5)<38)
   return finish(s,true,(s.score===3?'완벽해!':'성공!')+'  ★ '+s.score+' / 3');
  // A missed target is only a hint. Keep simulating the entire descent.
- if(s.phase==='free'&&s.spent&&(!l.bubble||s.bubble)){
+ if(s.phase==='free'&&s.spent&&!l.jet&&(!l.bubble||s.bubble)){
   const [tx,ty]=l.shuttle?[l.bubble[0]-l.shuttle[0]*l.lever,l.bubble[1]]:(s.bubble||l.goal);
   if((tx-s.x)*l.lever>38)s.miss='너무 높아! 직전보다 축 쪽으로';
   else if(s.vy>0&&s.y>ty+45&&!s.miss)s.miss='짧았어! 직전보다 판 끝 쪽으로';
@@ -242,7 +293,8 @@ lab.innerHTML=`<header class="hud"><div class="hud-left"><span class="level-badg
 <div class="chapter"><b></b><span></span><button id="pick" type="button" aria-pressed="false">♡ 후보</button></div>
 <canvas width="900" height="1400" aria-label="줄을 그어 자르고 물방울을 눌러 터뜨리세요"></canvas>
 <footer><output aria-live="polite"></output><button class="action" hidden></button></footer>
-<nav aria-label="스테이지 선택">${levels.map((l,i)=>'<button class="lvl-cell" title="'+l.name+'">'+(i+1)+'</button>').join('')}<button type="button" id="filter" aria-pressed="false" aria-label="후보만 보기">♥ 0</button></nav>`;
+<nav aria-label="스테이지 선택">${levels.map((l,i)=>'<button class="lvl-cell" title="'+l.name+'">'+(i+1)+'</button>').join('')}
+${['1–10','11–20','21–30'].map(n=>'<button class="group">'+n+'</button>').join('')}<button type="button" id="filter"  aria-pressed="false" aria-label="후보만 보기">♥ 0</button></nav>`;
 document.body.append(lab);
 const find=q=>lab.querySelector(q),canvas=find('canvas'),c=canvas.getContext('2d'),next=find('.action'),info=find('output'),buttons=[...lab.querySelectorAll('nav .lvl-cell')];
 let s,frame,last,acc,pointer,path,audio,muted=false;
@@ -259,7 +311,16 @@ try{
  for(const i of JSON.parse(localStorage.getItem(pickKey)||'[]'))
   if(Number.isInteger(i)&&levels[i])picks.add(i);
 }catch{}
+const groups=[...lab.querySelectorAll('.group')];
+groups.forEach((b,i)=>b.onclick=()=>{
+ const first=buttons.findIndex((_,n)=>Math.floor(n/10)===i&&picks.has(n));
+ if(onlyPicks&&picks.size>10&&first>=0)reset(first);
+ else{onlyPicks=false;reset(i*10)}
+});
 function showPicks(){
+ const group=Math.floor(s.i/10);
+ groups.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
+
  const chosen=picks.has(s.i);
  pick.setAttribute('aria-pressed',String(chosen));
  pick.textContent=chosen?'♥ 후보':'♡ 후보';
@@ -268,7 +329,7 @@ function showPicks(){
  filter.setAttribute('aria-label',onlyPicks?'전체 보기':'후보 '+picks.size+'개만 보기');
  filter.setAttribute('aria-pressed',String(onlyPicks));
  buttons.forEach((b,i)=>{
-  b.hidden=onlyPicks&&!picks.has(i);
+  b.hidden=onlyPicks&&!picks.has(i)||(!onlyPicks||picks.size>10)&&Math.floor(i/10)!==group;
   b.classList.toggle('favorite',picks.has(i));
   b.setAttribute('aria-label',(i+1)+'단계 '+levels[i].name+(picks.has(i)?' 후보':''));
  });
@@ -292,7 +353,7 @@ function progress(){
 function sound(n){window.GameSettings?.play(n,{hit:true,distance:65,speed:700})}
 const slots=[...lab.querySelectorAll('.hud-star-slot')];
 function hud(){
- find('.level-badge').textContent='VI · '+(s.i+1);
+ find('.level-badge').textContent='VII · '+(s.i+1);
  slots.forEach((el,j)=>el.src=(j<s.score?star:empty).src);
 }
 const lastStrike=[];
@@ -325,7 +386,7 @@ function openLab(){if(lab.open)return;onlyPicks=false;const n=Number(new URLSear
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
@@ -477,11 +538,56 @@ function board(){
   line(-9,26,9,26,2,'#ffcd4f');c.restore();
  }
 }
+function drawDevices(l,t){
+ for(const [x,y] of l.bumps||[]){
+  const age=t-(s.bump??-1),r=33-(age<.19?5*sin(PI*age/.19):0);
+  dot(x,y+3,r+3,ink);dot(x,y,r,'#e13a65');dot(x,y-2,r-4,'#ff8882');
+  dot(x,y,21,ink);dot(x,y,18,'#ffcf4c');dot(x,y,12,'#fff1ae');
+  for(let i=0;i<8;i++)dot(x+26*cos(i*PI/4),y+26*sin(i*PI/4),2.5,cream);
+ }
+ if(l.belt){
+  const [a,b,y,v]=l.belt;
+  box(a-7,y+18,b-a+14,26,13,'#136b77');
+  for(const x of [a+6,b-6]){
+   dot(x,y+31,9,ink);dot(x,y+31,6,'#9af5e3');
+   line(x,y+31,x+5*cos(t*v/13),y+31+5*sin(t*v/13),2,ink);
+  }
+  c.save();c.beginPath();c.rect(a+18,y+20,b-a-36,22);c.clip();
+  for(let x=a+(v*t)%27;x<b+27;x+=27)arrow(x,y+31,Math.sign(v),0,'#bafffa');
+  c.restore();
+ }
+ if(l.rotor){
+  const [x,y,d]=l.rotor,held=s.phase==='spin',a=held?s.theta:-PI/2;
+  const u=x+68*cos(a),v=y+68*sin(a);
+  dot(x,y,68,"#9e61fa25");c.beginPath();c.arc(x,y,68,0,2*PI);stroke('#33267555',6);stroke('#fbf2ffbb',2);
+  for(const q of [0,PI])arrow(x+68*cos(q),y,1,q+d*PI/2,'#703bd7');
+  line(x,y,u,v,15,ink);line(x,y,u,v,10,'#b08aff');
+  dot(x,y,17,ink);dot(x,y,13,'#7743cc');dot(x,y,6,cream);
+  dot(u,v,23,ink);dot(u,v,20,'#c5a2ff');dot(u,v,15,'#703cb6');
+  if(held){
+   const q=a+d*PI/2;
+   c.save();c.translate(u,v);c.rotate(q);
+   line(24,0,55,0,7,ink);line(24,0,55,0,4,yellow);arrow(48,0,1,0,yellow);c.restore();
+  }
+ }
+ if(l.jet){
+  const j=l.jet,[x,y]=j;
+  c.save();c.translate(x,y);c.rotate(jetAngle(j,t));
+  c.globalAlpha=s.fired ? .48 : 1;
+  dot(0,0,35,ink);dot(0,0,32,'#33dfeb');dot(0,0,26,'#195285');
+  for(const x of [-9,3,15]){
+   line(x-5,-10,x+3,0,4,cream);line(x-5,10,x+3,0,4,cream);
+  }
+  line(29,-9,42,0,6,ink);line(29,9,42,0,6,ink);
+  line(29,-9,42,0,3,yellow);line(29,9,42,0,3,yellow);c.restore();
+ }
+}
 function draw(){
  const {l,time:t}=s,[gx,gy]=l.goal,age=t-(s.ended??t);
  c.save();c.setTransform(2.5,0,0,2.5,0,0);c.clearRect(0,0,360,560);
  c.lineJoin=c.lineCap='round';
  if(l.wind)wind();
+ drawDevices(l,t);
  if(s.weight)board();
  for(const p of s.pads)pad(p);
  for(const r of s.pins)cord(r.u,r.v,s.x,s.y);
