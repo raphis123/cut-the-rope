@@ -68,14 +68,14 @@ user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #playlab nav button[data-stars]:after{font-size:7px}
 #playlab footer{gap:5px}
 }
-/* 15 levels and a shortlist, with full-width touch targets in two rows. */
-#playlab[open]{grid-template-rows:49px 36px minmax(0,1fr) 46px 87px}
+/* 20 levels and a shortlist, with full-width touch targets in two rows. */
+#playlab[open]{grid-template-rows:49px 36px minmax(0,1fr) 46px 134px}
 #playlab .chapter{gap:6px;padding:0}
 #playlab .chapter b{margin-right:auto;white-space:nowrap}
 #playlab #pick,#playlab #filter{border:2px solid #28233e;box-shadow:1px 2px #28233e;background:#fff9ee;color:#b02b53;border-radius:13px;font:800 13px system-ui;cursor:pointer}
 #playlab #pick{min-height:34px;min-width:76px;padding:0 6px}
 #playlab #pick[aria-pressed=true],#playlab #filter[aria-pressed=true]{background:#b82650;color:#fff}
-#playlab nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,40px);gap:6px 5px;align-content:start}
+#playlab nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(3,40px);gap:6px 5px;align-content:start}
 #playlab nav .lvl-cell{position:relative}
 #playlab nav .lvl-cell[hidden]{display:none}
 #playlab nav .favorite::before{content:'♥';position:absolute;top:0;right:2px;font:900 10px system-ui;color:#db275a;text-shadow:0 0 2px white}
@@ -89,7 +89,7 @@ user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 }
 @media (orientation:landscape) and (max-height:540px){
  #playlab[open]{grid-template-rows:46px 38px minmax(46px,1fr) 135px}
- #playlab nav{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,40px);gap:5px 4px}
+ #playlab nav{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(3,40px);gap:5px 4px}
  #playlab .chapter{gap:2px}
  #playlab .chapter b,#playlab .chapter span{font-size:11px;padding:4px}
  #playlab #pick{min-width:54px;padding:0;font-size:11px}

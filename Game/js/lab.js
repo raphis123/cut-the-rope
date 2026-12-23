@@ -21,7 +21,12 @@ const levels=[
  {name:'별의 궤도',bg:5,lever:-1,pivot:151,arm:63,weightY:267,reach:12,goal:[312,376],stars:[[97,288],[151,202,29,3.4,1],[282,310]],tip:'빙글도는 별과 사탕이 꼭대기에서 만나게 해 봐'},
  {name:'고개를 드는 판',swing:.16,bg:3,start:[278,146],pins:[[278,43]],pads:[[278,410,-12,0,1,54,9,3.6]],goal:[62,439],stars:[[278,295],[202,288],[123,288]],tip:'사탕이 닿을 때 판이 얼마나 기울어질지 생각해 봐'},
  {name:'갈아타는 진자',swing:.115,bg:2,start:[110,161],pins:[[42,45],[173,45]],bubble:[293,379],wind:[316,170,-1],pads:[[94,411,5]],goal:[229,480],stars:[[182,197],[99,96],[165,255]],tip:'두 줄을 차례로 잘라 오른쪽 물방울에 올라타 봐'},
- {name:'공중에서 만나기',bg:6,lever:1,pivot:142,arm:79,reach:16,weightY:294,len:116,bubble:[158,205],shuttle:[39,3.7],wind:[192,75,1],goal:[305,360],stars:[[199,327],[298,59],[233,132]],tip:'움직이는 물방울과 사탕이 만날 곳을 예상해 봐'}
+ {name:'공중에서 만나기',bg:6,lever:1,pivot:142,arm:79,reach:16,weightY:294,len:116,bubble:[158,205],shuttle:[39,3.7],wind:[192,75,1],goal:[305,360],stars:[[199,327],[298,59],[233,132]],tip:'움직이는 물방울과 사탕이 만날 곳을 예상해 봐'},
+ {name:'이동 뱅크',swing:.24,bg:5,start:[283,129],pins:[[283,36]],pads:[[245,391,-26,47,3.1],[74,354,90,0,1,73]],goal:[185,491],stars:[[283,261],[177,332],[113,401]],tip:'움직이는 판에서 왼쪽 벽으로 튕겨 봐'},
+ {name:'돌아온 포물선',bg:1,lever:1,pivot:180,arm:99,weightY:303,reach:11,len:110,pads:[[58,127,86,0,1,55]],goal:[166,335],stars:[[215,275],[149,117],[99,245]],tip:'추를 판 끝에 떨어뜨려 왼쪽 벽까지 날려 봐'},
+ {name:'공중 환승',swing:.22,bg:2,start:[65,133],pins:[[65,36]],pads:[[65,414,14]],bubble:[219,292],shuttle:[45,3.4],wind:[257,182,1],goal:[306,207],stars:[[65,251],[143,273],[302,93]],tip:'반동으로 물방울에 올라탄 뒤 바람을 타 봐'},
+ {name:'엇갈린 반동',swing:.19,bg:3,start:[69,152],pins:[[69,48]],pads:[[77,353,16,20,3.1],[268,441,-30,0,1,57,10,3.7]],goal:[85,493],stars:[[155,268],[265,380],[190,371,26,3.2,1]],tip:'두 번째 판이 기울어지는 박자를 살펴봐'},
+ {name:'하늘 한 바퀴',bg:6,lever:1,pivot:220,arm:92,weightY:302,reach:8,len:82,bubble:[196,212],shuttle:[24,3.6],wind:[193,96,-1],pads:[[65,341,7,0,1,34]],goal:[208,339],stars:[[258,272],[67,63],[92,183,17,3.8]],tip:'날아오는 물방울에 올라타 왼쪽 판까지 건너가 봐'}
 ];
 const weightHalf=13.5;
 function create(i){
@@ -112,7 +117,7 @@ function seat(s){
 }
 function lever(s){
  const w=s.weight,d=s.l.lever;
- if(!w)return;
+ if(!w||s.phase==='fall')return;
  if(!s.spent){
   // A small damped rock keeps the candy seated without sliding down the beam.
   s.a=d*(.116+.043*sin(6*s.time)*Math.exp(-1.25*s.time));seat(s);
@@ -130,7 +135,10 @@ function lever(s){
   w.arm=(inner+outer)/2;
   if(w.missed||outer<=inner||w.arm<24){
    w.missed=true;
-   if(w.y>597)finish(s,false,centre>127.6?'판을 벗어났어. 조금 더 안쪽으로!':'축에서 더 멀리 떨어뜨려 봐');
+   if(w.y>597&&s.phase==='rest'){
+    s.phase='fall';s.vx=d*134;s.vy=134*d*Math.tan(s.a);
+    s.miss=centre>127.6?'판을 벗어났어. 조금 더 안쪽으로!':'축에서 더 멀리 떨어뜨려 봐';
+   }
    return;
   }
   // Approximate energy transfer: tip speed grows with the moment arm, then
@@ -196,28 +204,34 @@ function step(s){
     s.msg=s.bubble?'두 번째 물방울 위에서 톡 눌러 봐':'원하는 위치에서 물방울을 톡 눌러 봐';cue(s,'click');
    }
   }
+ }else if(s.phase==='fall'){
+  if(!s.weight?.missed||abs(s.x-l.pivot)>128)s.vy+=G*dt;
+  s.x+=s.vx*dt;s.y+=s.vy*dt;
  }else if(s.phase==='lift'){
   const zone=l.wind;
   const drift=zone&&s.y<zone[0]&&s.y>zone[1]?zone[2]*114*(l.liftRate||1):0;
   s.vx+=(drift-s.vx)*.10;s.x+=s.vx*dt;s.y+=s.vy*dt;
   if(s.x<32||s.x>328){s.x=clamp(s.x,32,328);s.vx=0}
  }
- for(const star of s.stars)if(!star.got&&hypot(star.x-s.x,star.y-s.y)<29){
+ for(const star of s.stars)if(s.phase!=='fall'&&!star.got&&hypot(star.x-s.x,star.y-s.y)<29){
   star.got=true;s.score++;cue(s,'star');burst(s,star.x,star.y,'#ffe45a');
  }
  const [gx,gy]=l.goal;
  if(s.phase==='free'&&hypot(s.x-gx,s.y-gy-5)<38)
   return finish(s,true,(s.score===3?'완벽해!':'성공!')+'  ★ '+s.score+' / 3');
- if(s.phase==='free'&&s.y>gy+35&&s.vy>0&&s.x>-18&&s.x<378&&!s.bubble&&!s.pads.some(p=>p.y+p.half*abs(sin(p.a))>s.y)&&!l.lever)
-  return finish(s,false,'조금 빗나갔어. 방향과 타이밍을 바꿔 봐');
+ // A missed target is only a hint. Keep simulating the entire descent.
  if(s.phase==='free'&&s.spent&&(!l.bubble||s.bubble)){
-  // Once past the target or below it on descent, give a specific retry cue.
-  const [tx,ty]=l.shuttle?[l.bubble[0]-l.shuttle[0],l.bubble[1]]:(s.bubble||l.goal);
-  if((tx-s.x)*l.lever>38)return finish(s,false,'너무 높아! 직전보다 축 쪽으로');
-  if(s.vy>0&&s.y>ty+45)return finish(s,false,'짧았어! 직전보다 판 끝 쪽으로');
+  const [tx,ty]=l.shuttle?[l.bubble[0]-l.shuttle[0]*l.lever,l.bubble[1]]:(s.bubble||l.goal);
+  if((tx-s.x)*l.lever>38)s.miss='너무 높아! 직전보다 축 쪽으로';
+  else if(s.vy>0&&s.y>ty+45&&!s.miss)s.miss='짧았어! 직전보다 판 끝 쪽으로';
  }
- if(s.x< -22||s.x>382||s.y>590||s.y< -39)
-  finish(s,false,s.phase==='lift'?'물방울을 조금 일찍 터뜨려 봐':l.pads?'판에 닿는 위치와 타이밍을 살펴봐':'줄을 자르는 순간을 바꿔 봐');
+ if(s.phase==='lift'&&s.y< -39){
+  s.phase='fall';s.vx=s.vy=0;s.miss='물방울을 조금 일찍 터뜨려 봐';
+ }
+ if(s.y>560+candySize/2+6){
+  s.goneAt??=s.time;
+  if(s.time-s.goneAt>=.10)finish(s,false,s.miss||(l.pads?'판에 닿는 위치와 타이밍을 살펴봐':'줄을 자르는 순간을 바꿔 봐'));
+ }
 }
 const lab=document.createElement('dialog'),entry=document.querySelector('#btn-lab');
 lab.id='playlab';lab.setAttribute('aria-label','릴레이 플레이 랩');
@@ -278,7 +292,7 @@ function progress(){
 function sound(n){window.GameSettings?.play(n,{hit:true,distance:65,speed:700})}
 const slots=[...lab.querySelectorAll('.hud-star-slot')];
 function hud(){
- find('.level-badge').textContent='V · '+(s.i+1);
+ find('.level-badge').textContent='VI · '+(s.i+1);
  slots.forEach((el,j)=>el.src=(j<s.score?star:empty).src);
 }
 const lastStrike=[];
@@ -311,7 +325,7 @@ function openLab(){if(lab.open)return;onlyPicks=false;const n=Number(new URLSear
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10','pendulum10','arc10','arc15'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
