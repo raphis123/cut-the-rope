@@ -42,11 +42,11 @@ const levels=[
  {name:'움직이는 시소',drop:true,bg:3,start:[89,145],pins:[[89,32]],swing:.13,slide:28,goal:[80,420],stars:[[252,329],[191,281],[132,342]],tip:'시소가 이동해! 착지하면 그 자리에 멈춰'},
  {name:'두 줄 진자',drop:true,bg:1,start:[153,166],pins:[[101,36],[212,36]],swing:0,goal:[80,420],stars:[[240,323],[183,280],[120,333]],tip:'오른쪽 줄부터 자르고 왼쪽으로 흔들어 봐'},
  {name:'한 번 더 퐁!',drop:true,bg:4,start:[86,151],pins:[[86,25]],swing:.23,pads:[[184,318,0,0,1,31]],goal:[80,420],stars:[[250,318],[197,284],[125,266]],tip:'사탕이 발판에 한 번 튕겨야 해!'},
- {name:'사탕 먼저',drop:true,bg:4,start:[88,155],pins:[[88,28]],swing:.18,dual:[282,160,.066],goal:[80,420],stars:[[244,330],[180,275],[122,326]],tip:'사탕을 시소에 올린 뒤 캐릭터를 내려 봐'},
+ {name:'사탕 먼저',drop:true,bg:4,start:[88,155],pins:[[88,28]],swing:.18,dual:[248,160,.066],goal:[80,420],stars:[[244,330],[180,275],[122,326]],tip:'사탕이 구르는 동안 캐릭터가 착지하게 해 봐'},
  {name:'발판을 세워라',drop:true,bg:1,start:[86,152],pins:[[86,24]],swing:.14,dual:[284,134,.115],spring:true,goal:[80,420],stars:[[257,302],[181,249],[104,324]],tip:'캐릭터로 시소를 눌러 발판을 먼저 세워 봐'},
  {name:'굴러가는 사탕',drop:true,bg:3,start:[91,151],pins:[[91,29]],swing:.17,dual:[255,217,.078],roll:true,goal:[80,420],stars:[[248,314],[187,269],[110,326]],tip:'사탕이 끝으로 굴러가기 전에 캐릭터를 내려 봐'},
- {name:'바람 타고 귀환',drop:true,bg:2,start:[129,143],pins:[[129,27]],swing:.25,dual:[279,176,.072],bubble:[181,315],wind:[298,110,-1],goal:[80,420],stars:[[240,326],[181,283],[116,339]],tip:'물방울을 타고 오르는 동안 사탕 줄을 잘라 봐'},
- {name:'하늘 릴레이',drop:true,bg:4,start:[69,144],pins:[[69,28]],swing:.12,dual:[282,159,.061],bubble:[49,299],wind:[252,144,1],pads:[[184,318,0,0,1,31]],goal:[80,420],stars:[[250,318],[197,284],[125,266]],tip:'사탕을 내리고 물방울을 타고 오른쪽으로!'}
+ {name:'바람 타고 귀환',drop:true,bg:2,start:[129,143],pins:[[129,27]],swing:.25,dual:[245,176,.072],bubble:[181,315],wind:[298,110,-1],goal:[80,420],stars:[[240,326],[181,283],[116,339]],tip:'물방울을 타고 오르는 동안 사탕 줄을 잘라 봐'},
+ {name:'하늘 릴레이',drop:true,bg:4,start:[69,144],pins:[[69,28]],swing:.12,dual:[277,159,.061],bubble:[49,299],wind:[252,144,1],pads:[[184,318,0,0,1,31]],goal:[80,420],stars:[[250,318],[197,284],[125,266]],tip:'물방울을 타고 사탕 줄을 자른 뒤 톡!'}
 ];
 const weightHalf=13.5;
 function create(i){
@@ -71,7 +71,7 @@ function finish(s,ok,msg){
  if(ok)burst(s,...s.l.goal,'#fff46e');
 }
 function snip(s,x1,y1,x2,y2){
- if(s.done)return false;
+ if(s.done||s.exit)return false;
  let hit=false;
  function crosses(u,v,x,y){
   const a=x2-x1,b=y2-y1,m=x-u,n=y-v,D=a*n-b*m;
@@ -104,7 +104,7 @@ function snip(s,x1,y1,x2,y2){
  return hit;
 }
 function tap(s,x,y){
- if(s.done)return;
+ if(s.done||s.exit)return;
  if(s.phase==='float'&&hypot(s.x-x,s.y-y)<60){popActor(s);return}
  if(s.phase==='aim'){
   const a=s.l.sling[2]*PI/180,v=288+215*s.pull;
@@ -255,6 +255,18 @@ function hanging([u,y,amp]){
  const v=29,len=y-v;
  return {u,v,len,x:u,y,angle:0,omega:amp*sqrt(G/len),vx:amp*sqrt(G*len),vy:0,mode:'rope'};
 }
+// Keep misses in world coordinates until the whole sprite clears the viewport.
+function leave(s,kind,x,y,vx,vy,msg,spin=0){
+ s.exit={kind,x,y,vx,vy,msg,spin,r:kind==='actor'?45:21};
+ s.msg='';
+}
+function advanceExit(s){
+ const e=s.exit;
+ e.vy+=G*dt*(e.kind==='actor'?1.3**2:1);
+ e.x+=e.vx*dt;e.y+=e.vy*dt;e.spin+=e.vx*dt/21;
+ if(e.y-e.r>(s.floorY??560)||e.x+e.r<(s.leftEdge??0)||e.x-e.r>(s.rightEdge??360))
+  finish(s,false,e.msg);
+}
 function stepSweet(s){
  const q=s.sweet;
  if(q.mode==='rope')swing(q,q.u,q.v,q.len,0);
@@ -262,24 +274,27 @@ function stepSweet(s){
   q.vy+=G*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
   const arm=(q.x-180-27*sin(s.a))/cos(s.a);
   if(q.y<onBeam(s,arm,27,s.a)[1])return;
-  if(arm<45||arm>148)return finish(s,false,'사탕을 시소 오른쪽 줄무늬에 맞춰 봐');
+  if(arm<0||arm>150)return leave(s,'candy',q.x,q.y,q.vx,q.vy,'사탕을 시소 오른쪽에 맞춰 봐');
   q.arm=arm;
-  if(s.l.spring){
-   if(s.contact===undefined||s.time-s.contact<.18)return finish(s,false,'캐릭터가 먼저 내려와 발판을 세워야 해');
+  if(s.l.spring&&s.contact!==undefined&&s.time-s.contact>=.18&&arm>=53&&arm<=143){
    launchSweet(s,arm,clamp(q.vy/690,.84,1.13),q.vx*.68);
    cue(s,'bounce');burst(s,s.x,s.y+16,'#abfff1');
    return;
   }
-  q.landedArm=arm;q.mode='seat';q.seated=s.time;
+  q.landedArm=arm;q.mode='rolling';
+  // Retain part of the tangential velocity after the soft landing.
+  q.speed=(q.vx*cos(s.a)+q.vy*sin(s.a))*(s.l.roll ? .58 : .34);
   cue(s,'click');burst(s,q.x,q.y+16,'#ffd764');
-  s.msg=s.l.roll?'사탕이 끝으로 굴러가!':s.phase==='float'?'물방울을 톡 터뜨려 봐!':'사탕이 준비됐어. 이제 캐릭터 차례!';
+  s.msg=s.phase==='float'?'물방울을 톡 터뜨려 봐!':'사탕이 굴러가!';
  }
- if(q.mode==='seat'){
-  if(s.l.roll&&s.contact===undefined){
-   q.arm+=Math.min(75,(s.time-q.seated)*125)*dt;
-   if(q.arm>153){q.mode='gone';return finish(s,false,'사탕이 굴러갔어. 다음엔 간격을 줄여 봐')}
-  }
+ if(q.mode==='rolling'){
+  q.speed+=G*sin(s.a)*.7*dt;
+  q.arm+=q.speed*dt;
   [q.x,q.y]=onBeam(s,q.arm,27,s.a);
+  if(q.arm>150||q.arm<0){
+   const msg=s.l.spring?'캐릭터로 발판을 먼저 세우고 가운데를 노려 봐':'사탕이 굴러갔어. 다음엔 간격을 줄여 봐';
+   leave(s,'candy',q.x,q.y,q.speed*cos(s.a),q.speed*sin(s.a),msg,(q.arm-q.landedArm)/21);
+  }
  }
 }
 function launchSweet(s,arm,power,drift=0){
@@ -301,10 +316,11 @@ function popActor(s){
  burst(s,s.x,s.y,'#bfffff');cue(s,'pop');s.msg='이제 시소로!';
 }
 function stepDrop(s){
+ if(s.exit)return advanceExit(s);
  const age=s.time-(s.contact??s.time);
  s.a=tilt(age);
  if(s.sweet&&s.sweet.mode!=='launched'){
-  stepSweet(s);if(s.done)return;
+  stepSweet(s);if(s.exit)return;
  }
  if(s.phase==='float')return floatActor(s);
  if(s.l.slide&&s.contact===undefined)s.pivotX=180-s.l.slide*sin(s.time*2.15);
@@ -324,15 +340,12 @@ function stepDrop(s){
    return;
   }
   if(s.bubble&&s.y>s.bubble[1]+45){
-   finish(s,false,'물방울을 놓쳤어! 그 안에 떨어져 봐');return;
+   return leave(s,'actor',s.x,s.y,s.vx,s.vy,'물방울을 놓쳤어! 그 안에 떨어져 봐');
   }
   const arm=((s.pivotX??180)-s.x+7*sin(s.a))/cos(s.a);
   if(s.y+56*dropScale<onBeam(s,-arm,7,s.a)[1])return;
-  if(s.missed||arm<29||arm>150){
-   s.missed=true;
-   if(s.y>630)finish(s,false,'시소 왼쪽의 민트색 부분을 노려 봐');
-   return;
-  }
+  if(arm<29||arm>150)return leave(s,'actor',s.x,s.y,s.vx,s.vy,'시소 왼쪽의 민트색 부분을 노려 봐');
+  if(s.sweet?.mode==='rolling')s.hitArm=s.sweet.arm;
   s.arm=arm;s.contact=s.time;s.phase='press';
   cue(s,'bounce');burst(s,s.x,s.y+56*dropScale,'#befdf4');
   return;
@@ -343,11 +356,14 @@ function stepDrop(s){
    return;
   }
   if(age<.10)return;
-  if(s.sweet&&s.sweet.mode!=='seat')return finish(s,false,'사탕이 시소에 먼저 닿아야 해');
+  if(s.sweet&&s.hitArm===undefined){
+   const [x,y]=onBeam(s,-s.arm,49,s.a);
+   return leave(s,'actor',x,y,-185,-245,'사탕이 시소에 먼저 닿아야 해');
+  }
   // Angular impulse varies with the landing distance and impact speed.
   const impulse=clamp((s.arm/94)**.53*s.vy/847,.54,1.32);
   const arm=s.sweet?.arm??106;
-  launchSweet(s,arm,impulse*(1+(arm-106)*.0015));
+  launchSweet(s,arm,impulse*(1+((s.hitArm??106)-106)*.0015),(s.sweet?.speed??0)*.10);
  }
  const oldX=s.x,oldY=s.y;
  s.vy+=G*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
@@ -358,8 +374,8 @@ function stepDrop(s){
  const [x,y]=onBeam(s,-s.arm,49,s.a);
  if(s.vy>0&&hypot(s.x-x,s.y-y)<29&&s.pads.every(p=>p.hit)){
   s.l.goal=[x,y];finish(s,true,(s.score===3?'완벽해!':'성공!')+'  ★ '+s.score+' / 3');
- }else if(s.y>610){
-  finish(s,false,s.l.spring?'사탕이 발판 가운데로 떨어지게 해 봐':s.pads.length&&!s.pads[0].hit?'발판 위로 떨어지게 각도를 맞춰 봐':s.x<x?'멀리 갔어! 조금 더 중심 쪽으로':'짧았어! 조금 더 왼쪽 끝으로');
+ }else if((s.y>525&&s.vy>0)||(s.x<25&&s.vx<0)||(s.x>335&&s.vx>0)){
+  leave(s,'candy',s.x,s.y,s.vx,s.vy,s.l.spring?'사탕이 발판 가운데로 떨어지게 해 봐':s.pads.length&&!s.pads[0].hit?'발판 위로 떨어지게 각도를 맞춰 봐':s.x<x?'멀리 갔어! 조금 더 중심 쪽으로':'짧았어! 조금 더 왼쪽 끝으로',-s.x/29);
  }
 }
 let dropSheet;
@@ -387,8 +403,8 @@ function drawDrop(){
  if(q){
   if(q.mode==='rope')cord(q.u,q.v,q.x,q.y);
   anchor(q.u,q.v);
-  if(q.mode!=='launched'&&q.mode!=='gone'){
-   c.save();c.translate(q.x,q.y);c.rotate(q.mode==='seat'?(q.arm-q.landedArm)/21:q.angle);
+  if(q.mode!=='launched'&&s.exit?.kind!=='candy'){
+   c.save();c.translate(q.x,q.y);c.rotate(q.mode==='rolling'?(q.arm-q.landedArm)/21:q.angle);
    sprite(candy,0,0,42);c.restore();
   }
  }
@@ -409,7 +425,8 @@ function drawDrop(){
  h*=dropScale;
  c.save();c.translate(x,y);c.rotate(rot);
  const near=s.phase==='free'&&s.vy>0&&hypot(s.x-x,s.y-y+43)<120;
- if(s.phase==='lose')sprite(sad[Math.floor(s.time*5)%3],0,-41,actorSize);
+ if(s.exit?.kind==='actor'){ /* drawn over the HUD */ }
+ else if(s.phase==='lose')sprite(sad[Math.floor(s.time*5)%3],0,-41,actorSize);
  else if(won||near){
   const k=won?Math.min(4,2+Math.floor(end*8)):s.y<y-100?0:1;
   if(eat[k].naturalWidth)c.drawImage(eat[k],0,0,200,178,-actorSize/2,-96,actorSize,actorSize*.89);
@@ -421,7 +438,7 @@ function drawDrop(){
   c.drawImage(dropSheet,frame%4*200+4,Math.floor(frame/4)*200+4,192,192,-side/2,-(side+h)/2,side,side);
  }
  c.restore();
- if((!q||q.mode==='launched')&&(!s.done||won&&end<.12)){
+ if(s.exit?.kind!=='candy'&&(!q||q.mode==='launched')&&(!s.done||won&&end<.12)){
   const [cx,cy]=s.phase==='free'||won?[s.x,s.y]:onBeam(s,106,27,a);
   const f=won?end/.12:0;
   c.save();c.translate(cx+(x-cx)*f,cy+(y-43-cy)*f);
@@ -610,7 +627,7 @@ const lastStrike=[];
 function reset(i){
  if(s?.spent)lastStrike[s.i]=s.weight.arm;
  if(levels[i].drop)dropSheet??=image('characters/character02/drop31.webp');
- escaping.hidden=true;s=create(i);hud();path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
+ falling.style.display='none';escaping.hidden=true;s=create(i);hud();path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
  buttons.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
  if(lastStrike[i])s.msg='흰 삼각형은 직전에 추가 닿은 곳이야';
  info.textContent=s.msg;
@@ -637,7 +654,7 @@ function openLab(){if(lab.open)return;onlyPicks=false;const n=Number(new URLSear
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31','drop31','drop35','mix40'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31','drop31','drop35','mix40','roll40'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
@@ -664,12 +681,34 @@ escapeLayer.style.cssText='position:fixed;inset:0;overflow:hidden;pointer-events
 escaping.style.cssText='position:absolute;left:0;top:0;pointer-events:none';
 escaping.alt='';escaping.src='img/ui/common/loading_low_candy01.webp';
 escapeLayer.append(escaping);lab.append(escapeLayer);escaping.hidden=true;
+const falling=document.createElement('canvas');
+falling.width=falling.height=192;falling.style.cssText=escaping.style.cssText;
+escapeLayer.append(falling);falling.style.display='none';
+function drawExit(){
+ const e=s.exit;
+ if(!e)return;
+ const actor=e.kind==='actor',el=actor?falling:escaping;
+ if(actor)falling.style.display=s.done?'none':'block';else escaping.hidden=s.done;
+ if(s.done)return;
+ const {left,top,k}=s.field;
+ if(actor){
+  const ctx=falling.getContext('2d');
+  ctx.clearRect(0,0,192,192);
+  if(dropSheet?.naturalWidth)ctx.drawImage(dropSheet,604,204,192,192,0,0,192,192);
+  else if(idle[0].naturalWidth)ctx.drawImage(idle[0],0,0,192,192);
+ }else escaping.width=escaping.height=Math.round(42*k);
+ el.style.width=el.style.height=(2*e.r*k)+'px';
+ el.style.transform='translate('+(left+e.x*k)+'px,'+(top+e.y*k)+'px) translate(-50%,-50%) rotate('+(actor?0:e.spin)+'rad)';
+}
 function layoutField(){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  if(!k)return;
  const top=b.y+b.height/2-280*k;
  s.field={left:b.x+b.width/2-180*k,top,k};
- s.floorY=(escapeLayer.getBoundingClientRect().bottom-top)/k;
+ const view=escapeLayer.getBoundingClientRect();
+ s.floorY=(view.bottom-top)/k;
+ s.leftEdge=(view.left-s.field.left)/k;s.rightEdge=(view.right-s.field.left)/k;
+ escaping.style.width=escaping.style.height='';
  escaping.width=escaping.height=Math.round(candySize*k);
 }
 new ResizeObserver(()=>{if(lab.open&&s)layoutField()}).observe(canvas);
@@ -906,7 +945,7 @@ function draw(){
   for(const [x,y,when] of s.trail){
    const f=1-(t-when)/.29;if(f>0)dot(x,y,4*f,'#fffbe5bf');
   }
-  drawDrop();
+  drawDrop();drawExit();
   if(s.phase==='float'){c.save();c.globalAlpha=.76;sprite(bubble,s.x,s.y,113+2*sin(t*5)+10*Math.exp(-10*(t-s.floatStart))*sin(26*(t-s.floatStart)));c.restore()}
  }else{
  dot(gx,gy+41,37,'#27234645',6);
