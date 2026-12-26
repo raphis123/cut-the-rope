@@ -1,7 +1,7 @@
 const prefix='bitda:'+self.registration.scope+':';
-const version=prefix+'20261223.arc31';
+const version=prefix+'20261227.drop31';
 const assets=[
-  './js/lab.js', './css/lab.css',
+  './img/characters/character02/drop31.webp', './js/lab.js', './css/lab.css',
   './audio/cut-swipe-air.wav',
   './audio/cut-swipe-hit.wav',
   './bitda-180.png',
@@ -103,7 +103,7 @@ self.addEventListener('activate',event=>{
     // Refresh only explicitly requested Relay test sessions still running the old app.
     for(const client of await self.clients.matchAll({type:"window"})){
       const url=new URL(client.url);
-      if(old.length && url.href.startsWith(base) && ["relay10","slope10","pendulum10","arc10","arc15","arc20","lab30","arc31"].includes(url.searchParams.get("v")))
+      if(old.length && url.href.startsWith(base) && ["relay10","slope10","pendulum10","arc10","arc15","arc20","lab30","arc31","drop31"].includes(url.searchParams.get("v")))
         await client.navigate(client.url).catch(()=>{});
     }
   })());

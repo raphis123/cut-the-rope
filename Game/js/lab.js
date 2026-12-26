@@ -36,11 +36,12 @@ const levels=[
  {name:'고개 드는 포',bg:5,start:[74,138],pins:[[74,37]],swing:.26,jet:[75,365,-52,463,16,3.6],goal:[296,408],stars:[[74,251],[161,243],[253,281]],tip:'사탕이 들어갈 때 포신이 향할 곳을 예상해 봐'},
  {name:'시소와 대포',bg:1,lever:1,pivot:176,arm:72,weightY:280,reach:16,len:86,jet:[194,237,-121,515,17,3.5],goal:[52,96],stars:[[236,322],[138,167],[116,121]],tip:'추가 닿을 곳과 포신이 기우는 순간을 함께 봐'},
  {name:'한 끗 차이',bg:4,start:[103,135],pins:[[103,38]],swing:.10,bumps:[[95,407]],goal:[295,435],stars:[[103,259],[176,230],[258,304]],tip:'범퍼의 노란 부분을 스치듯 맞혀 봐'},
- {name:'별빛 릴레이',bg:6,start:[95,131],pins:[[95,35]],swing:.24,sling:[95,289,-38],jet:[267,337,165,525,13,4],goal:[61,481],stars:[[177,260],[184,377],[138,408]],tip:'고무줄 길이와 대포의 각도를 함께 살펴봐'}
+ {name:'별빛 릴레이',bg:6,start:[95,131],pins:[[95,35]],swing:.24,sling:[95,289,-38],jet:[267,337,165,525,13,4],goal:[61,481],stars:[[177,260],[184,377],[138,408]],tip:'고무줄 길이와 대포의 각도를 함께 살펴봐'},
+ {name:'몸으로 퐁!',drop:true,bg:4,start:[90,160],pins:[[90,30]],swing:.24,goal:[80,420],stars:[[239,340],[181,277],[121,332]],tip:'줄을 잘라 민트색에 착지해 봐'}
 ];
 const weightHalf=13.5;
 function create(i){
- const l=levels[i],d=l.lever||0,[x,y]=l.start||[l.pivot+88*d,464];
+ const l=levels[i].drop?{...levels[i]}:levels[i],d=l.lever||0,[x,y]=l.start||[l.pivot+88*d,464];
  const pins=(l.pins||[]).map(([u,v])=>({u,v,length:hypot(x-u,y-v)}));
  const len=l.len||142;
  const weight=d?{u:l.pivot-d*l.arm,x:l.pivot-d*l.arm,y:l.weightY,
@@ -80,6 +81,7 @@ function snip(s,x1,y1,x2,y2){
   if(!s.pins.length){s.phase='free';s.msg=s.l.bubble?'물방울을 만나면 위로 떠올라':'사탕의 움직임을 따라가 봐'}
   else if(hit)s.msg='원하는 방향으로 움직일 때 남은 줄을 잘라 봐';
  }
+ if(hit&&s.l.drop){s.phase='drop';s.release=s.time;s.msg='시소를 향해 낙하 중!'}
  if(hit)cue(s,'cut');
  return hit;
 }
@@ -216,9 +218,104 @@ function devices(s,oldX,oldY){
  }
 }
 function jetAngle(j,t){return (j[2]+j[4]*sin(2*PI*t/j[5]))*PI/180}
+// Stage 31. Before impact x/y tracks the swinging actor; after takeoff it tracks the candy.
+const pivotY=468,restAngle=.145;
+function onBeam(arm,above,a){
+ return [180+arm*cos(a)+above*sin(a),pivotY+arm*sin(a)-above*cos(a)];
+}
+function tilt(age){
+ if(age<=0)return restAngle;
+ if(age<.16)return restAngle-.37*sin(age*PI/.32);
+ const t=age-.16;
+ return -.13-.095*cos(19*t)*Math.exp(-6*t);
+}
+function stepDrop(s){
+ const age=s.time-(s.contact??s.time);
+ s.a=tilt(age);
+ if(s.phase==='rope'){
+  swing(s,90,30,130,0);
+  return;
+ }
+ if(s.phase==='drop'){
+  s.vy+=G*1.3**2*dt;
+  s.x+=s.vx*dt;s.y+=s.vy*dt;
+  const arm=(180-s.x+7*sin(s.a))/cos(s.a);
+  if(s.y+56<onBeam(-arm,7,s.a)[1])return;
+  if(arm<29||arm>150){
+   if(s.y>630)finish(s,false,'시소 왼쪽의 민트색 부분을 노려 봐');
+   return;
+  }
+  s.arm=arm;s.contact=s.time;s.phase='press';
+  cue(s,'bounce');burst(s,s.x,s.y+50,'#befdf4');
+  return;
+ }
+ if(s.phase==='press'){
+  if(age<.10)return;
+  // Angular impulse varies with the landing distance and impact speed.
+  const impulse=clamp((s.arm/94)**.53*s.vy/828,.54,1.32);
+  [s.x,s.y]=onBeam(106,27,s.a);
+  s.vx=-164*impulse;s.vy=-520*impulse;s.phase='free';
+  s.msg='사탕을 받아먹을 수 있을까?';
+ }
+ s.vy+=G*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+ for(const p of s.stars)if(!p.got&&hypot(p.x-s.x,p.y-s.y)<29){
+  p.got=true;s.score++;cue(s,'star');burst(s,p.x,p.y,'#ffe45a');
+ }
+ const [x,y]=onBeam(-s.arm,61,s.a);
+ if(s.vy>0&&hypot(s.x-x,s.y-y)<32){
+  s.l.goal=[x,y];finish(s,true,(s.score===3?'완벽해!':'성공!')+'  ★ '+s.score+' / 3');
+ }else if(s.y>610){
+  finish(s,false,s.x<x?'멀리 갔어! 조금 더 중심 쪽으로':'짧았어! 조금 더 왼쪽 끝으로');
+ }
+}
+let dropSheet;
+function drawDrop(){
+ const age=s.time-(s.contact??s.time),a=tilt(age),end=s.time-(s.ended??s.time);
+ c.save();c.translate(180,pivotY);
+ c.beginPath();c.moveTo(-28,49);c.lineTo(0,-6);c.lineTo(28,49);c.closePath();fill('#ffaf3c');stroke(ink,3);
+ box(-34,44,68,10,5,'#198c9b');
+ c.rotate(a);box(-150,-8,300,16,8,'#ffac35');
+ line(-141,-4,141,-4,3,'#fff0ab');
+ line(-111,-5,-77,-5,6,'#43e7bf');
+ for(let i=0;i<5;i++)line(82+i*11,3,86+i*11,-3,3,'#d66027');
+ dot(0,0,12,ink);dot(0,0,9,'#1b95a1');dot(0,0,5,ink);dot(-2,-3,1.7,'white');c.restore();
+ const airborne=s.contact===undefined,won=s.phase==='win';
+ let frame=0,h=102,rot=-s.angle*.45,x=s.x,y=s.y+51;
+ if(s.phase==='drop'){
+  const q=clamp((s.time-s.release)/.57,0,1);
+  frame=Math.min(7,Math.floor(8*q));h=[102,100,92,90,97,105,118,112][frame];
+  rot*=1-q;y=s.y+h/2;
+ }else if(!airborne){
+  [x,y]=onBeam(-s.arm,6,a);rot=a;
+  const hop=Math.max(0,(age-.30)*(.54-age)*1080);
+  y-=hop;rot*=1-hop/16;
+  const beats=[[0,8,112],[.04,9,85],[.1,10,56],[.15,10,53],[.2,11,75],[.26,12,100],[.32,13,119],[.39,13,111],[.44,12,101],[.56,14,86],[.60,14,82],[.68,15,103],[.77,0,102]];
+  let i=beats.findLastIndex(b=>age>=b[0]),p=beats[i],n=beats[i+1];
+  frame=p[1];h=n?p[2]+(n[2]-p[2])*(age-p[0])/(n[0]-p[0]):102;
+ }
+ c.save();c.translate(x,y);c.rotate(rot);
+ const near=s.phase==='free'&&s.vy>0&&hypot(s.x-x,s.y-y+55)<120;
+ if(s.phase==='lose')sprite(sad[Math.floor(s.time*5)%3],0,-50,132);
+ else if(won||near){
+  const k=won?Math.min(4,2+Math.floor(end*8)):s.y<y-130?0:1;
+  c.drawImage(eat[k],0,0,200,178,-67,-117,134,119);
+ }else if(dropSheet?.naturalWidth){
+  const ratio=[.74,.75,.85,1.085,1.15,.98,.714,.744,.75,1.293,2.28,1.39,.81,.515,.855,.79][frame];
+  const w=h*ratio,side=Math.max(w,h)*1.025;
+  c.drawImage(dropSheet,frame%4*200+4,Math.floor(frame/4)*200+4,192,192,-side/2,-(side+h)/2,side,side);
+ }else sprite(idle[0],0,-50,132);
+ c.restore();
+ if(!s.done||won&&end<.12){
+  const [cx,cy]=s.phase==='free'||won?[s.x,s.y]:onBeam(106,27,a);
+  const f=won?end/.12:0;
+  c.save();c.translate(cx+(x-cx)*f,cy+(y-52-cy)*f);c.rotate(-cx/29);
+  sprite(candy,0,0,42*(1-f));c.restore();
+ }
+}
 function step(s){
  s.time+=dt;
  if(s.done)return;
+ if(s.l.drop)return stepDrop(s);
  lever(s);if(s.done)return;
  const {l}=s;
  for(const p of s.pads)if(p.travel){
@@ -315,7 +412,7 @@ lab.innerHTML=`<header class="hud"><div class="hud-left"><span class="level-badg
 <div class="hud-center"><div class="stars-display">${'<img alt="" class="hud-star-slot">'.repeat(3)}</div></div>
 <div class="hud-right"><div class="hud-buttons"><button class="btn-icon" aria-label="다시 시작" id="again">↺</button>
 <button class="btn-icon" aria-label="메뉴" id="home">☰</button></div></div></header>
-<div class="chapter"><b></b><span></span><button id="pick" type="button" aria-pressed="false">♡ 후보</button></div>
+<div class="chapter"><b></b><span></span><button id="test31" type="button">31 테스트</button><button id="pick" type="button" aria-pressed="false">♡ 후보</button></div>
 <canvas width="900" height="1400" aria-label="줄을 그어 자르고 물방울을 눌러 터뜨리세요"></canvas>
 <footer><output aria-live="polite"></output><button class="action" hidden></button></footer>
 <nav aria-label="스테이지 선택">${levels.map((l,i)=>'<button class="lvl-cell" title="'+l.name+'">'+(i+1)+'</button>').join('')}
@@ -336,6 +433,7 @@ try{
  for(const i of JSON.parse(localStorage.getItem(pickKey)||'[]'))
   if(Number.isInteger(i)&&levels[i])picks.add(i);
 }catch{}
+find('#test31').onclick=()=>{onlyPicks=false;reset(30)};
 const groups=[...lab.querySelectorAll('.group')];
 groups.forEach((b,i)=>b.onclick=()=>{
  const first=buttons.findIndex((_,n)=>Math.floor(n/10)===i&&picks.has(n));
@@ -344,6 +442,7 @@ groups.forEach((b,i)=>b.onclick=()=>{
 });
 function showPicks(){
  const group=Math.floor(s.i/10);
+ find('#test31').hidden=s.i===30;
  groups.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
 
  const chosen=picks.has(s.i);
@@ -384,6 +483,7 @@ function hud(){
 const lastStrike=[];
 function reset(i){
  if(s?.spent)lastStrike[s.i]=s.weight.arm;
+ if(levels[i].drop)dropSheet??=image('characters/character02/drop31.webp');
  escaping.hidden=true;s=create(i);hud();path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
  buttons.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
  if(lastStrike[i])s.msg='흰 삼각형은 직전에 추가 닿은 곳이야';
@@ -411,7 +511,7 @@ function openLab(){if(lab.open)return;onlyPicks=false;const n=Number(new URLSear
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31','drop31'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
@@ -667,6 +767,7 @@ function draw(){
  }
  if(s.second)sprite(bubble,...s.second,70+2*sin(t*3));
  if(s.bubble)sprite(bubble,...s.bubble,70+2*sin(t*3));
+ if(l.drop)drawDrop();else{
  dot(gx,gy+41,37,'#27234645',6);
  const won=s.phase==='win',framesNow=s.phase==='lose'?sad:idle;
  const pic=won?eat[Math.min(4,Math.floor(age*14))]:framesNow[Math.floor(t*5)%framesNow.length];
@@ -683,6 +784,7 @@ function draw(){
   const f=won?age/.13:0;
   c.save();c.translate(s.x+(gx-s.x)*f,s.y+(gy+7-s.y)*f);c.rotate(-s.x/30);
   sprite(candy,0,0,candySize*(1-f));c.restore();
+ }
  }
  if(s.phase==='lift')sprite(bubble,s.x,s.y,73+2*sin(t*5));
  for(const p of s.fx){
