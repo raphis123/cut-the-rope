@@ -101,3 +101,17 @@ user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #playlab nav .group:nth-of-type(43){grid-area:2/6}
 #playlab nav #filter{grid-area:2/7}
 #playlab #test31{background:#68f3cd;border:2px solid #28233e;border-radius:12px;font:800 11px system-ui;color:#201c40;white-space:nowrap;padding:4px;cursor:pointer;min-height:28px}
+
+/* Keep the lower field free during play. The selector pauses the stage. */
+#playlab #stages{display:none}
+@media (orientation:portrait), (min-height:541px) and (max-width:760px){
+ #playlab[open]{grid-template-rows:49px 36px minmax(0,1fr) 46px}
+ #playlab>canvas{object-position:50% 100%}
+ #playlab footer{gap:6px;padding:3px 5px}
+ #playlab output{flex:1;font-size:clamp(11px,3.15vw,14px)}
+ #playlab #stages{display:block;flex:none;border:2px solid #28233e;border-radius:10px;padding:0 7px;height:36px;background:#daf8ff;color:#253253;font:800 12px system-ui}
+ #playlab #stages[aria-expanded=true]{background:#286c81;color:white}
+ #playlab .action{min-width:70px;font-size:12px;padding:0 5px}
+ #playlab nav{display:none}
+ #playlab.choosing nav{display:grid;position:absolute;bottom:calc(62px + env(safe-area-inset-bottom));width:min(calc(100% - 20px),450px);left:50%;transform:translateX(-50%);padding:9px;background:#fffdf2;border:2px solid #28233e;border-radius:16px;box-shadow:0 3px #28233e;z-index:2}
+}

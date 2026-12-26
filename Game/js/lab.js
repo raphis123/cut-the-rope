@@ -42,11 +42,11 @@ const levels=[
  {name:'움직이는 시소',drop:true,bg:3,start:[89,145],pins:[[89,32]],swing:.13,slide:28,goal:[80,420],stars:[[252,329],[191,281],[132,342]],tip:'시소가 이동해! 착지하면 그 자리에 멈춰'},
  {name:'두 줄 진자',drop:true,bg:1,start:[153,166],pins:[[101,36],[212,36]],swing:0,goal:[80,420],stars:[[240,323],[183,280],[120,333]],tip:'오른쪽 줄부터 자르고 왼쪽으로 흔들어 봐'},
  {name:'한 번 더 퐁!',drop:true,bg:4,start:[86,151],pins:[[86,25]],swing:.23,pads:[[184,318,0,0,1,31]],goal:[80,420],stars:[[250,318],[197,284],[125,266]],tip:'사탕이 발판에 한 번 튕겨야 해!'},
- {name:'사탕 먼저',drop:true,bg:4,start:[88,155],pins:[[88,28]],swing:.18,dual:[248,160,.066],goal:[80,420],stars:[[244,330],[180,275],[122,326]],tip:'사탕이 구르는 동안 캐릭터가 착지하게 해 봐'},
- {name:'발판을 세워라',drop:true,bg:1,start:[86,152],pins:[[86,24]],swing:.14,dual:[284,134,.115],spring:true,goal:[80,420],stars:[[257,302],[181,249],[104,324]],tip:'캐릭터로 시소를 눌러 발판을 먼저 세워 봐'},
- {name:'굴러가는 사탕',drop:true,bg:3,start:[91,151],pins:[[91,29]],swing:.17,dual:[255,217,.078],roll:true,goal:[80,420],stars:[[248,314],[187,269],[110,326]],tip:'사탕이 끝으로 굴러가기 전에 캐릭터를 내려 봐'},
- {name:'바람 타고 귀환',drop:true,bg:2,start:[129,143],pins:[[129,27]],swing:.25,dual:[245,176,.072],bubble:[181,315],wind:[298,110,-1],goal:[80,420],stars:[[240,326],[181,283],[116,339]],tip:'물방울을 타고 오르는 동안 사탕 줄을 잘라 봐'},
- {name:'하늘 릴레이',drop:true,bg:4,start:[69,144],pins:[[69,28]],swing:.12,dual:[277,159,.061],bubble:[49,299],wind:[252,144,1],pads:[[184,318,0,0,1,31]],goal:[80,420],stars:[[250,318],[197,284],[125,266]],tip:'물방울을 타고 사탕 줄을 자른 뒤 톡!'}
+ {name:'첫 착지',drop:true,polish:true,bg:4,start:[87,166],pins:[[87,29]],swing:.11,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'파란 친구를 민트색 표시 위에 내려 봐'},
+ {name:'지렛대의 힘',drop:true,polish:true,bg:1,start:[105,184],pins:[[105,26]],swing:.41,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'끝에 가까이 착지할수록 사탕이 멀리 날아가'},
+ {name:'높이에서 퐁',mark:true,drop:true,polish:true,bg:3,start:[108,100],pins:[[108,16]],swing:.24,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'높이서 떨어질 땐 축에 조금 더 가까이!'},
+ {name:'움직이는 과녁',drop:true,polish:true,bg:2,start:[92,155],pins:[[92,27]],swing:.15,slide:36,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'내려오는 동안 시소가 어디에 있을까?'},
+ {name:'두 번째 도약',drop:true,polish:true,bg:4,start:[86,152],pins:[[86,25]],swing:.205,pads:[[184,318,0,0,1,24]],goal:[80,420],stars:[[250,318],[197,284],[125,266]],tip:'시소로 사탕을 띄워 쿠션판에 한 번 튕겨 봐'}
 ];
 const weightHalf=13.5;
 function create(i){
@@ -56,7 +56,7 @@ function create(i){
  const weight=d?{u:l.pivot-d*l.arm,x:l.pivot-d*l.arm,y:l.weightY,
   v:l.weightY-len,length:len,angle:0,omega:-d*l.reach*sqrt(G/len)/len,
   vx:-d*l.reach*sqrt(G/len),vy:0,cut:false}:null;
- return {l,i,x,y,pins,weight,...(l.dual?{sweet:hanging(l.dual)}:{}),spent:false,a:.116*d,
+ return {l,i,x,y,pins,weight,spent:false,a:.116*d,
   angle:0,omega:l.swing?l.swing*sqrt(G/pins[0].length):0,vx:l.swing?l.swing*sqrt(G*pins[0].length):0,vy:0,phase:pins.length?'rope':'rest',time:0,score:0,msg:l.tip,
   stars:l.stars.map(([x,y,amp,period,orbit])=>({x,y,base:y,cx:x,amp,period,orbit})),
   pads:(l.pads||[]).map(([x,y,degrees,travel=0,period=1,half=52,tilt=0,cycle=1])=>({
@@ -96,10 +96,6 @@ function snip(s,x1,y1,x2,y2){
   s.msg='시소 쪽으로 움직일 때 남은 줄을 잘라 봐';
  }
  if(hit&&s.l.drop&&!s.pins.length){s.phase='drop';s.release=s.time;s.msg=s.bubble?'물방울 속으로!':'시소를 향해 낙하 중!'}
- const q=s.sweet;
- if(q?.mode==='rope'&&crosses(q.u,q.v,q.x,q.y)){
-  q.mode='fall';s.msg=s.phase==='float'?'물방울을 눌러 내려와!':'사탕이 내려오는 중이야!';
- }
  if(hit)cue(s,'cut');
  return hit;
 }
@@ -249,12 +245,6 @@ function tilt(age){
  const t=age-.16;
  return -.13-.095*cos(19*t)*Math.exp(-6*t);
 }
-// The second pendulum runs independently until candy takes off from the board.
-// [anchor x, hanging y, swing amplitude]; vertical positions use the same field as the actor.
-function hanging([u,y,amp]){
- const v=29,len=y-v;
- return {u,v,len,x:u,y,angle:0,omega:amp*sqrt(G/len),vx:amp*sqrt(G*len),vy:0,mode:'rope'};
-}
 // Keep misses in world coordinates until the whole sprite clears the viewport.
 function leave(s,kind,x,y,vx,vy,msg,spin=0){
  s.exit={kind,x,y,vx,vy,msg,spin,r:kind==='actor'?45:21};
@@ -267,41 +257,29 @@ function advanceExit(s){
  if(e.y-e.r>(s.floorY??560)||e.x+e.r<(s.leftEdge??0)||e.x-e.r>(s.rightEdge??360))
   finish(s,false,e.msg);
 }
-function stepSweet(s){
- const q=s.sweet;
- if(q.mode==='rope')swing(q,q.u,q.v,q.len,0);
- if(q.mode==='fall'){
-  q.vy+=G*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
-  const arm=(q.x-180-27*sin(s.a))/cos(s.a);
-  if(q.y<onBeam(s,arm,27,s.a)[1])return;
-  if(arm<0||arm>150)return leave(s,'candy',q.x,q.y,q.vx,q.vy,'사탕을 시소 오른쪽에 맞춰 봐');
-  q.arm=arm;
-  if(s.l.spring&&s.contact!==undefined&&s.time-s.contact>=.18&&arm>=53&&arm<=143){
-   launchSweet(s,arm,clamp(q.vy/690,.84,1.13),q.vx*.68);
-   cue(s,'bounce');burst(s,s.x,s.y+16,'#abfff1');
-   return;
-  }
-  q.landedArm=arm;q.mode='rolling';
-  // Retain part of the tangential velocity after the soft landing.
-  q.speed=(q.vx*cos(s.a)+q.vy*sin(s.a))*(s.l.roll ? .58 : .34);
-  cue(s,'click');burst(s,q.x,q.y+16,'#ffd764');
-  s.msg=s.phase==='float'?'물방울을 톡 터뜨려 봐!':'사탕이 굴러가!';
+// The first 35 stages retain their original timing and impulse curve.
+function beamAngle(s,age){
+ if(!s.l.polish)return tilt(age);
+ if(s.contact===undefined)return restAngle+.025*cos(13*s.time)*Math.exp(-3*s.time);
+ // Ramp the angular speed to its peak over the landing animation.
+ const duration=.1,peak=s.peak,stop=s.atImpact-peak*duration*.5;
+ if(age<duration){
+  const u=age/duration;
+  return s.atImpact-peak*duration*(u*.5-sin(PI*u)/(2*PI));
  }
- if(q.mode==='rolling'){
-  q.speed+=G*sin(s.a)*.7*dt;
-  q.arm+=q.speed*dt;
-  [q.x,q.y]=onBeam(s,q.arm,27,s.a);
-  if(q.arm>150||q.arm<0){
-   const msg=s.l.spring?'캐릭터로 발판을 먼저 세우고 가운데를 노려 봐':'사탕이 굴러갔어. 다음엔 간격을 줄여 봐';
-   leave(s,'candy',q.x,q.y,q.speed*cos(s.a),q.speed*sin(s.a),msg,(q.arm-q.landedArm)/21);
-  }
- }
+ // Match velocity at release, then damp around the loaded equilibrium.
+ const t=age-duration,rest=-.095-.00055*s.arm,d=stop-rest;
+ return rest+Math.exp(-10*t)*(d*cos(20*t)+(10*d-peak)/20*sin(20*t));
 }
-function launchSweet(s,arm,power,drift=0){
- [s.x,s.y]=onBeam(s,arm,27,s.a);
- s.vx=-(s.pads.length?108:164)*power+drift;
+function launchSweet(s){
+ [s.x,s.y]=onBeam(s,106,27,s.a);
+ const power=s.l.polish?s.peak*106/520:clamp((s.arm/94)**.53*s.vy/847,.54,1.32);
+ s.vx=-(s.pads.length?108:164)*power;
+ if(s.l.polish){
+  s.vx+=s.drift;
+  s.spin=s.a;s.spinRate=-s.vx/27;
+ }
  s.vy=-520*power;s.phase='free';
- if(s.sweet)s.sweet.mode='launched';
  s.msg=s.pads.length?'발판을 타고 한 번 더!':'사탕을 받아먹을 수 있을까?';
 }
 function floatActor(s){
@@ -318,10 +296,7 @@ function popActor(s){
 function stepDrop(s){
  if(s.exit)return advanceExit(s);
  const age=s.time-(s.contact??s.time);
- s.a=tilt(age);
- if(s.sweet&&s.sweet.mode!=='launched'){
-  stepSweet(s);if(s.exit)return;
- }
+ s.a=beamAngle(s,age);
  if(s.phase==='float')return floatActor(s);
  if(s.l.slide&&s.contact===undefined)s.pivotX=180-s.l.slide*sin(s.time*2.15);
  if(s.phase==='rope'){
@@ -345,29 +320,28 @@ function stepDrop(s){
   const arm=((s.pivotX??180)-s.x+7*sin(s.a))/cos(s.a);
   if(s.y+56*dropScale<onBeam(s,-arm,7,s.a)[1])return;
   if(arm<29||arm>150)return leave(s,'actor',s.x,s.y,s.vx,s.vy,'시소 왼쪽의 민트색 부분을 노려 봐');
-  if(s.sweet?.mode==='rolling')s.hitArm=s.sweet.arm;
+  if(s.l.polish){
+   const track=s.l.slide?-2.15*s.l.slide*cos(2.15*s.time):0;
+   const lateral=s.vx-track;
+   const normal=s.vy*cos(s.a)-lateral*sin(s.a)*.45;
+   s.peak=clamp((arm/94)**.59*normal/847,.4,1.28)*520/106;
+   s.atImpact=s.a;s.drift=clamp(lateral*.055,-10,10);
+  }
   s.arm=arm;s.contact=s.time;s.phase='press';
   cue(s,'bounce');burst(s,s.x,s.y+56*dropScale,'#befdf4');
   return;
  }
  if(s.phase==='press'){
-  if(s.l.spring){
-   if(age>.18&&s.sweet.mode==='rope')s.msg='발판 준비 완료! 사탕 줄을 잘라 봐';
-   return;
-  }
-  if(age<.10)return;
-  if(s.sweet&&s.hitArm===undefined){
-   const [x,y]=onBeam(s,-s.arm,49,s.a);
-   return leave(s,'actor',x,y,-185,-245,'사탕이 시소에 먼저 닿아야 해');
-  }
-  // Angular impulse varies with the landing distance and impact speed.
-  const impulse=clamp((s.arm/94)**.53*s.vy/847,.54,1.32);
-  const arm=s.sweet?.arm??106;
-  launchSweet(s,arm,impulse*(1+((s.hitArm??106)-106)*.0015),(s.sweet?.speed??0)*.10);
+  if(age<(s.l.polish ? .10-1e-9 : .10))return;
+  launchSweet(s);
  }
+ if(s.l.polish)s.spin+=s.spinRate*dt;
  const oldX=s.x,oldY=s.y;
  s.vy+=G*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
- for(const pad of s.pads)reflect(s,pad,oldX,oldY);
+ for(const pad of s.pads){
+  reflect(s,pad,oldX,oldY);
+  if(s.l.polish&&pad.hit===s.time)s.spinRate*=-.72;
+ }
  for(const p of s.stars)if(!p.got&&hypot(p.x-s.x,p.y-s.y)<29){
   p.got=true;s.score++;cue(s,'star');burst(s,p.x,p.y,'#ffe45a');
  }
@@ -375,12 +349,12 @@ function stepDrop(s){
  if(s.vy>0&&hypot(s.x-x,s.y-y)<29&&s.pads.every(p=>p.hit)){
   s.l.goal=[x,y];finish(s,true,(s.score===3?'완벽해!':'성공!')+'  ★ '+s.score+' / 3');
  }else if((s.y>525&&s.vy>0)||(s.x<25&&s.vx<0)||(s.x>335&&s.vx>0)){
-  leave(s,'candy',s.x,s.y,s.vx,s.vy,s.l.spring?'사탕이 발판 가운데로 떨어지게 해 봐':s.pads.length&&!s.pads[0].hit?'발판 위로 떨어지게 각도를 맞춰 봐':s.x<x?'멀리 갔어! 조금 더 중심 쪽으로':'짧았어! 조금 더 왼쪽 끝으로',-s.x/29);
+  leave(s,'candy',s.x,s.y,s.vx,s.vy,s.pads.length&&!s.pads[0].hit?'발판 위로 떨어지게 각도를 맞춰 봐':s.x<x?'멀리 갔어! 조금 더 중심 쪽으로':'짧았어! 조금 더 왼쪽 끝으로',-s.x/29);
  }
 }
 let dropSheet;
 function drawDrop(){
- const age=s.time-(s.contact??s.time),a=tilt(age),end=s.time-(s.ended??s.time);
+ const age=s.time-(s.contact??s.time),a=s.l.polish?s.a:tilt(age),end=s.time-(s.ended??s.time);
  if(s.l.slide){
   line(151,536,209,536,10,ink);line(151,536,209,536,5,'#5ae8de');
   line(s.pivotX,517,s.pivotX,536,7,ink);dot(s.pivotX,536,6,yellow);
@@ -390,24 +364,9 @@ function drawDrop(){
  box(-34,44,68,10,5,'#198c9b');
  c.rotate(a);box(-150,-8,300,16,8,'#ffac35');
  line(-141,-4,141,-4,3,'#fff0ab');
- line(s.l.pads?-96:-111,-5,s.l.pads?-79:-77,-5,6,'#43e7bf');
- if(!s.l.spring&&!s.l.roll)for(let i=0;i<5;i++)line(82+i*11,3,86+i*11,-3,3,'#d66027');
- if(s.l.spring){
-  const active=age>=.18;
-  box(53,-10,90,11,5,active?'#65f7ce':'#a2acbd');
-  for(let x=65;x<140;x+=18){line(x-4,-3,x,-7,2,ink);line(x,-7,x+4,-3,2,ink)}
- }
- if(s.l.roll)for(let x=62;x<145;x+=19){line(x-3,-4,x+2,0,2,ink);line(x+2,0,x-3,4,2,ink)}
+ line(s.l.mark?-92:s.l.pads?-96:-111,-5,s.l.mark?-72:s.l.pads?-79:-77,-5,6,'#43e7bf');
+ for(let i=0;i<5;i++)line(82+i*11,3,86+i*11,-3,3,'#d66027');
  dot(0,0,12,ink);dot(0,0,9,'#1b95a1');dot(0,0,5,ink);dot(-2,-3,1.7,'white');c.restore();
- const q=s.sweet;
- if(q){
-  if(q.mode==='rope')cord(q.u,q.v,q.x,q.y);
-  anchor(q.u,q.v);
-  if(q.mode!=='launched'&&s.exit?.kind!=='candy'){
-   c.save();c.translate(q.x,q.y);c.rotate(q.mode==='rolling'?(q.arm-q.landedArm)/21:q.angle);
-   sprite(candy,0,0,42);c.restore();
-  }
- }
  const airborne=s.contact===undefined,won=s.phase==='win';
  let frame=0,h=102,rot=-s.angle*.45,x=s.x,y=s.y+bodyHeight/2;
  if(s.phase==='drop'){
@@ -438,7 +397,7 @@ function drawDrop(){
   c.drawImage(dropSheet,frame%4*200+4,Math.floor(frame/4)*200+4,192,192,-side/2,-(side+h)/2,side,side);
  }
  c.restore();
- if(s.exit?.kind!=='candy'&&(!q||q.mode==='launched')&&(!s.done||won&&end<.12)){
+ if(s.exit?.kind!=='candy'&&(!s.done||won&&end<.12)){
   const [cx,cy]=s.phase==='free'||won?[s.x,s.y]:onBeam(s,106,27,a);
   const f=won?end/.12:0;
   c.save();c.translate(cx+(x-cx)*f,cy+(y-43-cy)*f);
@@ -447,7 +406,7 @@ function drawDrop(){
    const scale=1+.24*cos(agePad*32)*(1-agePad/.14);
    c.scale(scale,1/scale);
   }
-  c.rotate(-cx/29);
+  c.rotate(s.l.polish?(s.spin??a):-cx/29);
   sprite(candy,0,0,42*(1-f));c.restore();
  }
 }
@@ -553,23 +512,24 @@ lab.innerHTML=`<header class="hud"><div class="hud-left"><span class="level-badg
 <button class="btn-icon" aria-label="메뉴" id="home">☰</button></div></div></header>
 <div class="chapter"><b></b><span></span><button id="test31" type="button">31–40</button><button id="pick" type="button" aria-pressed="false">♡ 후보</button></div>
 <canvas width="900" height="1400" aria-label="줄을 그어 자르고 물방울을 눌러 터뜨리세요"></canvas>
-<footer><output aria-live="polite"></output><button class="action" hidden></button></footer>
-<nav aria-label="스테이지 선택">${levels.map((l,i)=>'<button class="lvl-cell" title="'+l.name+'">'+(i+1)+'</button>').join('')}
+<footer><button id="stages" aria-expanded="false" aria-controls="stageGrid">단계 선택</button><output aria-live="polite"></output><button class="action" hidden></button></footer>
+<nav id="stageGrid" aria-label="스테이지 선택">${levels.map((l,i)=>'<button class="lvl-cell" title="'+l.name+'">'+(i+1)+'</button>').join('')}
 ${['1–10','11–20','21–30'].map(n=>'<button class="group">'+n+'</button>').join('')}<button type="button" id="filter"  aria-pressed="false" aria-label="후보만 보기">♥ 0</button></nav>`;
 document.body.append(lab);
 const find=q=>lab.querySelector(q),canvas=find('canvas'),c=canvas.getContext('2d'),next=find('.action'),info=find('output'),buttons=[...lab.querySelectorAll('nav .lvl-cell')];
 let s,frame,last,acc,pointer,path,audio,muted=false;
 
-const key='bitda.arc.v1',records=Array(levels.length).fill(-1);
+// Import only unchanged scores and favorites. Previous experiments remain archived.
+const key='bitda.beam.v1',records=Array(levels.length).fill(-1);
 try{
- const scores=JSON.parse(localStorage.getItem(key));
+ const scores=JSON.parse(localStorage.getItem(key))??JSON.parse(localStorage.getItem('bitda.arc.v1'))?.slice(0,35);
  records.forEach((_,i)=>{if(Number.isInteger(scores?.[i]))records[i]=clamp(scores[i],-1,3)});
 }catch{}
-const pick=find('#pick'),filter=find('#filter'),pickKey='bitda.arc.picks';
+const pick=find('#pick'),filter=find('#filter'),pickKey='bitda.beam.picks';
 const picks=new Set();
 let onlyPicks=false;
 try{
- for(const i of JSON.parse(localStorage.getItem(pickKey)||'[]'))
+ for(const i of JSON.parse(localStorage.getItem(pickKey))??JSON.parse(localStorage.getItem('bitda.arc.picks')||'[]').filter(i=>i<35))
   if(Number.isInteger(i)&&levels[i])picks.add(i);
 }catch{}
 find('#test31').onclick=()=>{
@@ -624,7 +584,16 @@ function hud(){
  slots.forEach((el,j)=>el.src=(j<s.score?star:empty).src);
 }
 const lastStrike=[];
+const stageToggle=find('#stages');
+function menu(open){
+ lab.classList.toggle('choosing',open);
+ stageToggle.setAttribute('aria-expanded',String(open));
+ stageToggle.textContent=open?'닫기':'단계 선택';
+ pointer=null;path=[];
+}
+stageToggle.onclick=()=>menu(!lab.classList.contains('choosing'));
 function reset(i){
+ menu(false);
  if(s?.spent)lastStrike[s.i]=s.weight.arm;
  if(levels[i].drop)dropSheet??=image('characters/character02/drop31.webp');
  falling.style.display='none';escaping.hidden=true;s=create(i);hud();path=[];pointer=null;last=performance.now();acc=0;next.hidden=true;
@@ -654,13 +623,15 @@ function openLab(){if(lab.open)return;onlyPicks=false;const n=Number(new URLSear
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31','drop31','drop35','mix40','roll40'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31','drop31','drop35','mix40','roll40','beam40'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
- const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
- return [(e.clientX-b.left-b.width/2)/k+180,(e.clientY-b.top-b.height/2)/k+280];
+ if(!s.field)layoutField();
+ const {left,top,k}=s.field;
+ return [(e.clientX-left)/k,(e.clientY-top)/k];
 }
 
 canvas.onpointerdown=e=>{
+ if(lab.classList.contains("choosing"))return menu(false);
  if(!e.isPrimary||e.button!==0||s.done)return;
  window.GameSettings?.unlockAudio();
  const [x,y]=point(e);
@@ -703,7 +674,7 @@ function drawExit(){
 function layoutField(){
  const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
  if(!k)return;
- const top=b.y+b.height/2-280*k;
+ const top=getComputedStyle(canvas).objectPosition.endsWith('100%')?b.bottom-560*k:b.y+b.height/2-280*k;
  s.field={left:b.x+b.width/2-180*k,top,k};
  const view=escapeLayer.getBoundingClientRect();
  s.floorY=(view.bottom-top)/k;
@@ -715,6 +686,10 @@ new ResizeObserver(()=>{if(lab.open&&s)layoutField()}).observe(canvas);
 function loop(now){
  if(!lab.open)return;
  if(!s.field)layoutField();
+ if(lab.classList.contains('choosing')){
+  if(stageToggle.offsetWidth){last=now;draw();frame=requestAnimationFrame(loop);return}
+  menu(false);
+ }
  acc+=clamp((now-last)/1000,0,.08);last=now;
  while(acc>=dt){
   step(s);acc-=dt;
