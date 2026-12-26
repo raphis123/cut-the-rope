@@ -42,7 +42,7 @@ const levels=[
  {name:'움직이는 시소',drop:true,bg:3,start:[89,145],pins:[[89,32]],swing:.13,slide:28,goal:[80,420],stars:[[252,329],[191,281],[132,342]],tip:'시소가 이동해! 착지하면 그 자리에 멈춰'},
  {name:'두 줄 진자',drop:true,bg:1,start:[153,166],pins:[[101,36],[212,36]],swing:0,goal:[80,420],stars:[[240,323],[183,280],[120,333]],tip:'오른쪽 줄부터 자르고 왼쪽으로 흔들어 봐'},
  {name:'한 번 더 퐁!',drop:true,bg:4,start:[86,151],pins:[[86,25]],swing:.23,pads:[[184,318,0,0,1,31]],goal:[80,420],stars:[[250,318],[197,284],[125,266]],tip:'사탕이 발판에 한 번 튕겨야 해!'},
- {name:'첫 착지',drop:true,polish:true,bg:4,start:[87,166],pins:[[87,29]],swing:.11,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'파란 친구를 민트색 표시 위에 내려 봐'},
+ {name:'첫 착지',drop:true,polish:true,bg:4,start:[87,166],pins:[[87,29]],swing:.11,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'민트색에 착지한 뒤 눈동자를 봐!'},
  {name:'지렛대의 힘',drop:true,polish:true,bg:1,start:[105,184],pins:[[105,26]],swing:.41,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'끝에 가까이 착지할수록 사탕이 멀리 날아가'},
  {name:'높이에서 퐁',mark:true,drop:true,polish:true,bg:3,start:[108,100],pins:[[108,16]],swing:.24,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'높이서 떨어질 땐 축에 조금 더 가까이!'},
  {name:'움직이는 과녁',drop:true,polish:true,bg:2,start:[92,155],pins:[[92,27]],swing:.15,slide:36,goal:[80,420],stars:[[240,318],[182,266],[119,316]],tip:'내려오는 동안 시소가 어디에 있을까?'},
@@ -352,6 +352,28 @@ function stepDrop(s){
   leave(s,'candy',s.x,s.y,s.vx,s.vy,s.pads.length&&!s.pads[0].hit?'발판 위로 떨어지게 각도를 맞춰 봐':s.x<x?'멀리 갔어! 조금 더 중심 쪽으로':'짧았어! 조금 더 왼쪽 끝으로',-s.x/29);
  }
 }
+// Eye centres in the original idle frames and the four open-eyed recovery cells.
+const eyes=[[61,73,141,71],[61,72,141,70],[61,71,141,69]];
+const recoveryEyes=[[57,56,142,54],[69,48,130,48],[47,65,152,65],[48,62,152,62]];
+function lookAtCandy(pair,unit,left,top,x,y,rot){
+ const target=s.exit??s,dx=target.x-x,dy=target.y-y;
+ const tx=dx*cos(rot)+dy*sin(rot),ty=dy*cos(rot)-dx*sin(rot);
+ for(let j=0;j<4;j+=2){
+  const ex=left+pair[j]*unit,ey=top+pair[j+1]*unit;
+  const dir=Math.atan2(ty-ey,tx-ex);
+  // Paint only inside the sclera. Preserve the hand-drawn rims.
+  dot(ex,ey,unit*12,'#fff');
+  dot(ex+cos(dir)*unit*7,ey+sin(dir)*unit*7,unit*3.7,'#151119');
+ }
+}
+function landingPose(age,force){
+ const keys=[[0,8,109],[.045,9,89],[.10,10,69-17*force],[.145,10,66-17*force],
+  [.205,11,78],[.265,12,101],[.33,13,109+12*force],[.39,13,111],
+  [.45,12,101],[.54,14,96-11*force],[.63,15,104],[.75,0,102]];
+ const i=keys.findLastIndex(k=>k[0]<=age),p=keys[i],n=keys[i+1];
+ const u=n?clamp((age-p[0])/(n[0]-p[0]),0,1):0;
+ return [p[1],n?p[2]+(n[2]-p[2])*u*u*(3-2*u):p[2]];
+}
 let dropSheet;
 function drawDrop(){
  const age=s.time-(s.contact??s.time),a=s.l.polish?s.a:tilt(age),end=s.time-(s.ended??s.time);
@@ -373,27 +395,57 @@ function drawDrop(){
   const q=clamp((s.time-s.release)/.57,0,1);
   frame=Math.min(7,Math.floor(8*q));h=[102,100,92,90,97,105,118,112][frame];
   rot*=1-q;y=s.y+h*dropScale/2;
+  if(s.l.polish){
+   const gap=pivotY+(s.x-(s.pivotX??180))*Math.tan(a)-7/cos(a)-s.y-56*dropScale;
+   if(gap<s.vy*.055){frame=8;h=109;y=s.y+56*dropScale;rot=a*clamp(1-gap/45,0,1)}
+  }
  }else if(!airborne){
   [x,y]=onBeam(s,-s.arm,6,a);rot=a;
+  if(s.l.polish){
+   const force=clamp((s.peak-2)/4.25,0,1);
+   [frame,h]=landingPose(age,force);
+   const u=clamp((age-.26)/.28,0,1),lift=4*u*(1-u);
+   const hop=lift*(5+14*force);
+   y-=hop;rot=a*(1-lift)+.09*force*lift*sin(2*PI*u);
+   // Counter-lean into the rebound. Feet stay on the beam after settling.
+   rot+=.12*force*Math.exp(-5*age)*sin(22*age);
+  }else{
   const hop=Math.max(0,(age-.30)*(.54-age)*1080);
   y-=hop;rot*=1-hop/16;
   const beats=[[0,8,112],[.04,9,85],[.1,10,56],[.15,10,53],[.2,11,75],[.26,12,100],[.32,13,119],[.39,13,111],[.44,12,101],[.56,14,86],[.60,14,82],[.68,15,103],[.77,0,102]];
   let i=beats.findLastIndex(b=>age>=b[0]),p=beats[i],n=beats[i+1];
   frame=p[1];h=n?p[2]+(n[2]-p[2])*(age-p[0])/(n[0]-p[0]):102;
+  }
  }
  h*=dropScale;
  c.save();c.translate(x,y);c.rotate(rot);
- const near=s.phase==='free'&&s.vy>0&&hypot(s.x-x,s.y-y+43)<120;
+ const near=s.phase==='free'&&s.vy>0&&hypot(s.x-x,s.y-y+43)<120&&(!s.l.polish||!s.exit&&s.pads.every(p=>p.hit));
  if(s.exit?.kind==='actor'){ /* drawn over the HUD */ }
  else if(s.phase==='lose')sprite(sad[Math.floor(s.time*5)%3],0,-41,actorSize);
  else if(won||near){
   const k=won?Math.min(4,2+Math.floor(end*8)):s.y<y-100?0:1;
   if(eat[k].naturalWidth)c.drawImage(eat[k],0,0,200,178,-actorSize/2,-96,actorSize,actorSize*.89);
  }else if(frame===0||!dropSheet?.naturalWidth){
-  sprite(idle[Math.floor(s.time*5)%3],0,-41,actorSize);
+  const idx=Math.floor(s.time*5)%3;
+  sprite(idle[idx],0,-41,actorSize);
+  if(s.l.polish&&!airborne&&idle[idx].naturalWidth)
+   lookAtCandy(eyes[idx],actorSize/200,-actorSize/2,-41-actorSize/2,x,y,rot);
  }else{
   const ratio=[.74,.75,.85,1.085,1.15,.98,.714,.744,.75,1.293,2.28,1.39,.81,.515,.855,.79][frame];
-  const w=h*ratio,side=Math.max(w,h)*1.025;
+  const w=h*ratio,side=s.l.polish&&frame>=8?[91,105,119,111,96,110,89,87][frame-8]:Math.max(w,h)*1.025;
+  if(s.l.polish&&frame>=8){
+   // Crop padding varies by cel. Scale relative to the painted feet, not the square atlas.
+   const painted=[183,142,80,133,182,182,181,181][frame-8];
+   const height=h*192/painted, width=frame===10?106+(69-h)*.75:side;
+   const top=-height*(.5+painted/384);
+   c.drawImage(dropSheet,frame%4*200+4,Math.floor(frame/4)*200+4,192,192,-width/2,top,width,height);
+   if(frame>=12){
+    c.save();c.scale(width/192,height/192);
+    const pupils=[[66,46,133,45],[75,42,125,42],[55,54,143,54],[54,55,145,55]][frame-12];
+    for(let j=0;j<4;j+=2)dot(pupils[j]-100,top*192/height+pupils[j+1]-4,5.6,'#fff');
+    lookAtCandy(recoveryEyes[frame-12],1,-100,top*192/height-4,x,y,rot);c.restore();
+   }
+  }else
   c.drawImage(dropSheet,frame%4*200+4,Math.floor(frame/4)*200+4,192,192,-side/2,-(side+h)/2,side,side);
  }
  c.restore();
@@ -618,16 +670,35 @@ find('#home').onclick=()=>{
  if(entry)return lab.close();
  muted=!muted;find('#home').textContent=muted?'소리 끔':'소리 켬';
 };
+// In a landscape phone viewport counter-rotate the portrait play surface.
+let turn=0;
+function orientLab(){
+ const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+ const angle=window.orientation??screen.orientation?.angle??90;
+ const nextTurn=mobile&&innerWidth>innerHeight?(angle===-90||angle===270?1:-1):0;
+ if(turn!==nextTurn){pointer=null;path=[]}
+ turn=nextTurn;
+ lab.dataset.turn=String(turn);
+ if(s&&lab.open)layoutField();
+}
+window.addEventListener('resize',orientLab);
+window.addEventListener('orientationchange',orientLab);
+screen.orientation?.addEventListener?.('change',orientLab);
 function openLab(){if(lab.open)return;onlyPicks=false;const n=Number(new URLSearchParams(location.search).get('stage'));
- reset(Number.isInteger(n)&&n>=1&&n<=levels.length?n-1:0);lab.showModal();frame=requestAnimationFrame(loop)}
+ reset(Number.isInteger(n)&&n>=1&&n<=levels.length?n-1:0);lab.showModal();orientLab();
+ if(navigator.maxTouchPoints)screen.orientation?.lock?.('portrait')?.catch(()=>{});
+ frame=requestAnimationFrame(loop)}
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
 if(entry)entry.onclick=openLab;
-if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31','drop31','drop35','mix40','roll40','beam40'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
+if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','arc31','drop31','drop35','mix40','roll40','beam40','feel40'].includes(new URLSearchParams(location.search).get('v')))queueMicrotask(openLab);
 function point(e){
  if(!s.field)layoutField();
  const {left,top,k}=s.field;
- return [(e.clientX-left)/k,(e.clientY-top)/k];
+ const b=lab.getBoundingClientRect();
+ const px=turn===1?e.clientY-b.top:turn===-1?b.bottom-e.clientY:e.clientX-b.left;
+ const py=turn===1?b.right-e.clientX:turn===-1?e.clientX-b.left:e.clientY-b.top;
+ return [(px-left)/k,(py-top)/k];
 }
 
 canvas.onpointerdown=e=>{
@@ -672,13 +743,13 @@ function drawExit(){
  el.style.transform='translate('+(left+e.x*k)+'px,'+(top+e.y*k)+'px) translate(-50%,-50%) rotate('+(actor?0:e.spin)+'rad)';
 }
 function layoutField(){
- const b=canvas.getBoundingClientRect(),k=Math.min(b.width/360,b.height/560);
+ const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(w/360,h/560);
  if(!k)return;
- const top=getComputedStyle(canvas).objectPosition.endsWith('100%')?b.bottom-560*k:b.y+b.height/2-280*k;
- s.field={left:b.x+b.width/2-180*k,top,k};
- const view=escapeLayer.getBoundingClientRect();
- s.floorY=(view.bottom-top)/k;
- s.leftEdge=(view.left-s.field.left)/k;s.rightEdge=(view.right-s.field.left)/k;
+ const bottom=getComputedStyle(canvas).objectPosition.endsWith('100%');
+ const top=canvas.offsetTop+(h-560*k)*(bottom?1:.5);
+ s.field={left:canvas.offsetLeft+w/2-180*k,top,k};
+ s.floorY=(lab.clientHeight-top)/k;
+ s.leftEdge=-s.field.left/k;s.rightEdge=(lab.clientWidth-s.field.left)/k;
  escaping.style.width=escaping.style.height='';
  escaping.width=escaping.height=Math.round(candySize*k);
 }

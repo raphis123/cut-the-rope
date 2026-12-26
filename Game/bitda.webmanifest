@@ -1,6 +1,6 @@
 {
   "name":"BITDA","short_name":"BITDA",
-  "start_url":"./","scope":"./","display":"standalone",
+  "start_url":"./","scope":"./","display":"standalone","orientation":"portrait",
   "theme_color":"#03182f","background_color":"#03182f",
   "icons":[
     {"src":"bitda-192.png","sizes":"192x192","type":"image/png"},
