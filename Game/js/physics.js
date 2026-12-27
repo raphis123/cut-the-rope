@@ -436,7 +436,7 @@ const Physics = (() => {
   function applyInitialPendulumsSwing(world, level) {
     const { candy, w, h } = world;
     const minDim = Math.min(w, h);
-    const push = minDim * 0.014;
+    const push = minDim * 0.014 * (level.fixedBoard ? (level.swing ?? 1) : 1);
     let dir = 1;
     if (level && level.omNom && level.candy) {
       if (level.omNom.x > level.candy.x + 0.02) dir = 1;
@@ -575,7 +575,8 @@ const Physics = (() => {
   }
 
   function createWorld(level, w, h) {
-    const quality = getRopeQuality(w, h);
+    const fixedBoard = Boolean(level.fixedBoard);
+    const quality = fixedBoard ? { segmentMul: 1, iterations: 5 } : getRopeQuality(w, h);
     const minDim = Math.min(w, h);
     const candyRadius = CANDY_RADIUS_NORM * minDim;
     const candy = new Candy(level.candy.x * w, level.candy.y * h, candyRadius);
@@ -592,7 +593,7 @@ const Physics = (() => {
       const minSegments = Math.round(10 * GamePerf.ROPE_SEGMENT_DENSITY);
       const desiredSegments = Math.round(baseSegments * quality.segmentMul * GamePerf.ROPE_SEGMENT_DENSITY);
       const segments = Math.min(
-        GamePerf.maxRopeSegments(),
+        (fixedBoard ? 30 : GamePerf.maxRopeSegments()),
         Math.max(minSegments, desiredSegments)
       );
       const hook = getCandyHook(candy);
@@ -615,6 +616,7 @@ const Physics = (() => {
       w,
       h,
       quality,
+      fixedBoard,
       nextRopeId: ropeId,
       omNom: {
         x: level.omNom.x * w,
@@ -660,7 +662,7 @@ const Physics = (() => {
     world.starCollectEnabledAt = 0.35;
     world.justStartedLevel = true;
 
-    settleRopes(world, GamePerf.settleSteps());
+    settleRopes(world, fixedBoard ? 20 : GamePerf.settleSteps());
     applyInitialPendulumsSwing(world, level);
     
     // 레벨 초기화 완료 후 각 별의 초기 상태 기록
@@ -1058,7 +1060,7 @@ const Physics = (() => {
 
     if (!attached) {
       candy.updateFalling(dt, gravity, w, h);
-      if (candy.falling || candy.inBubble) {
+      if ((candy.falling || candy.inBubble) && !(world.fixedBoard && candy.inBubble)) {
         winds.forEach((wind) => {
           if (
             candy.x > wind.x && candy.x < wind.x + wind.w &&

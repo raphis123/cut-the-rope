@@ -24,6 +24,8 @@
   let gameState = 'menu';
   let lastTime = 0;
   let lastDt = 0.016;
+  let physicsRemainder = 0;
+  const MAIN_BOARD_STEP = 1 / 60;
   let cutPoints = [];
   let isCutting = false;
   let animFrameId = null;
@@ -210,7 +212,7 @@
     const kind = index === 0 ? 'cut' : index === firstCushionLevel ? 'cushion' : null;
     if (!kind || guidesSeenThisSession.has(kind)) return null;
     try {
-      if (localStorage.getItem('bitda.mainGuide.' + kind)) return null;
+      if (localStorage.getItem('bitda.mainGuide.art2.' + kind)) return null;
     } catch {}
     return kind;
   }
@@ -219,7 +221,7 @@
     if (guidesSeenThisSession.has(kind)) return;
     guidesSeenThisSession.add(kind);
     try {
-      localStorage.setItem('bitda.mainGuide.' + kind, '1');
+      localStorage.setItem('bitda.mainGuide.art2.' + kind, '1');
     } catch {}
   }
 
@@ -231,11 +233,14 @@
     levelNumEl.textContent = LEVELS[index].id;
 
     const wrap = canvas.parentElement;
-    const w = wrap.clientWidth;
-    const h = wrap.clientHeight;
-    Renderer.resize(canvas, w, h);
+    const level = LEVELS[index];
+    const viewport = { width: wrap.clientWidth, height: wrap.clientHeight };
+    const w = level.fixedBoard ? 390 : viewport.width;
+    const h = level.fixedBoard ? 690 : viewport.height;
+    Renderer.resize(canvas, w, h, level.fixedBoard ? viewport : null);
 
-    world = Physics.createWorld(LEVELS[index], w, h);
+    world = Physics.createWorld(level, w, h);
+    physicsRemainder = 0;
     // 🎭 현재 레벨 인덱스를 world에 저장 (렌더러에서 캐릭터 선택 시 사용)
     world.levelIndex = index;
     world.guide = getLevelGuide(index);
@@ -395,14 +400,30 @@
     }
   }
 
+  function advanceWorld(dt) {
+    if (!world.fixedBoard) return Physics.updateWorld(world, dt);
+
+    physicsRemainder += dt;
+    let result = { won: false, lost: false };
+    const collected = [];
+    while (physicsRemainder >= MAIN_BOARD_STEP) {
+      result = Physics.updateWorld(world, MAIN_BOARD_STEP);
+      collected.push(...world.collectedStarsThisFrame);
+      physicsRemainder -= MAIN_BOARD_STEP;
+      if (result.won || result.lost) break;
+    }
+    world.collectedStarsThisFrame = collected;
+    return result;
+  }
+
   function gameLoop(timestamp) {
     animFrameId = null;
     const dt = Math.min((timestamp - lastTime) / 1000, 0.033);
-    lastDt = dt;
+    lastDt = world?.fixedBoard ? MAIN_BOARD_STEP : dt;
     lastTime = timestamp;
 
     if ((gameState === 'playing' || gameState === 'celebrating' || gameState === 'losing') && world) {
-      const result = Physics.updateWorld(world, dt);
+      const result = advanceWorld(dt);
       const starCount = world.stars.filter(s => s.collected).length;
       if (starCount > collectedThisLevel) {
         const gained = starCount - collectedThisLevel;

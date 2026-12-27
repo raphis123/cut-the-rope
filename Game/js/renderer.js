@@ -92,11 +92,15 @@ const Renderer = (() => {
   ];
   const COMMON_CANDY_SRC = 'img/ui/common/loading_low_candy01.webp';
   const COMMON_BUBBLE_SRC = 'img/ui/common/loading_low_bubble01.webp';
+  const SWIPE_HAND_SRC = 'img/ui/common/guide-hand.webp';
+  const CUSHION_PAD_SRC = 'img/props/cushion-pad.webp';
 
   const assets = {
     omNom: null,
     candy: null,
     bubble: null,
+    swipeHand: null,
+    cushionPad: null,
     star: null,
     starFx: Array(12).fill(null),
     ingameBackgrounds: {},
@@ -252,6 +256,14 @@ const Renderer = (() => {
       if (img) assets.bubble = img;
     });
 
+    void GameAssetLoader.loadImage(SWIPE_HAND_SRC).then((img) => {
+      if (img) assets.swipeHand = img;
+    });
+
+    void GameAssetLoader.loadImage(CUSHION_PAD_SRC).then((img) => {
+      if (img) assets.cushionPad = img;
+    });
+
     // Preload all in-game backgrounds to avoid flicker on level transitions.
     INGAME_BACKGROUND_SOURCES.forEach((src) => {
       void GameAssetLoader.loadImage(src).then((img) => {
@@ -294,14 +306,20 @@ const Renderer = (() => {
     return ctx;
   }
 
-  function resize(canvas, w, h) {
+  function resize(canvas, w, h, viewport) {
+    const scale = viewport ? Math.min(viewport.width / w, viewport.height / h) : 1;
+    const displayWidth = w * scale;
+    const displayHeight = h * scale;
     width = w;
     height = h;
     dpr = getDpr();
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
+    canvas.style.width = displayWidth + 'px';
+    canvas.style.height = displayHeight + 'px';
+    canvas.style.margin = viewport
+      ? ((viewport.height - displayHeight) / 2) + 'px auto 0'
+      : '';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     invalidateBgCache();
   }
@@ -947,6 +965,12 @@ const Renderer = (() => {
     }
 
     if (type === 'bounce') {
+      if (assets.cushionPad) {
+        ctx.drawImage(assets.cushionPad, obs.x, obs.y, obs.w, obs.h * 2.5);
+        ctx.restore();
+        return;
+      }
+
       const padGrad = ctx.createLinearGradient(obs.x, obs.y, obs.x, obs.y + obs.h);
       padGrad.addColorStop(0, '#F48FB1');
       padGrad.addColorStop(0.5, '#E040FB');
@@ -2115,7 +2139,7 @@ const Renderer = (() => {
     const rope = world.ropes.find((candidate) => candidate.active && candidate.attachedToCandy);
     if (!rope) return;
 
-    const size = Math.min(world.w, world.h) * 0.1;
+    const size = Math.min(world.w, world.h) * 0.13;
     const point = rope.points[Math.floor(rope.points.length * 0.53)];
     const pad = world.guide === 'cushion'
       ? world.obstacles.find((obstacle) => obstacle.type === 'bounce')
@@ -2144,10 +2168,10 @@ const Renderer = (() => {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.font = size + 'px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif';
-    ctx.textBaseline = 'top';
-    ctx.textAlign = 'center';
-    ctx.fillText('👆', handX, handY - size * 0.12);
+    if (assets.swipeHand) {
+      const handWidth = size * assets.swipeHand.naturalWidth / assets.swipeHand.naturalHeight;
+      ctx.drawImage(assets.swipeHand, handX - handWidth * 0.37, handY, handWidth, size);
+    }
     ctx.restore();
   }
 
