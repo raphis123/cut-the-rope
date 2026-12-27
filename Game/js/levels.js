@@ -1909,7 +1909,7 @@ const MAIN_STAGES_11_TO_20 = [
     [[0.36, 0.09]], [[0.318, 0.411], [0.444, 0.453], [0.512, 0.696]], {
       startOffset: 0.079,
       slack: [1.08],
-      bubbles: [bubbleAt(0.35, 0.64, 0.105, 0.11)],
+      bubbles: [bubbleAt(0.35, 0.64, 0.08, 0.11)],
     }),
   mainStage(16, 'Bounce to the Bubble',
     [0.25, 0.28], [0.83, 0.88],
@@ -1917,7 +1917,7 @@ const MAIN_STAGES_11_TO_20 = [
       startOffset: 0.085,
       slack: [1.08],
       obstacles: [{ x: 0.26, y: 0.71, w: 0.36, h: 0.033, type: 'bounce', angle: 0.318 }],
-      bubbles: [bubbleAt(0.55, 0.54, 0.115)],
+      bubbles: [bubbleAt(0.55, 0.54, 0.08)],
     }),
   mainStage(17, 'Open the Right Route',
     [0.32, 0.26], [0.825, 0.88],
@@ -1932,7 +1932,7 @@ const MAIN_STAGES_11_TO_20 = [
       startOffset: 0.085,
       slack: [1.06],
       winds: [windZone(0.44, 0.5, 0.58, 0.25, 1, 490)],
-      bubbles: [bubbleAt(0.28, 0.65, 0.115)],
+      bubbles: [bubbleAt(0.28, 0.65, 0.08)],
     }),
   mainStage(19, 'Four Lines, One Rebound',
     [0.355, 0.235], [0.2, 0.88],
@@ -1948,7 +1948,7 @@ const MAIN_STAGES_11_TO_20 = [
       slack: [1.018, 1.072],
       obstacles: [{ x: 0.3, y: 0.76, w: 0.37, h: 0.033, type: 'bounce', angle: 0.195 }],
       winds: [windZone(0.73, 0.38, 0.395, 0.19, 1, 635)],
-      bubbles: [bubbleAt(0.465, 0.555, 0.12)],
+      bubbles: [bubbleAt(0.465, 0.555, 0.08)],
     }),
 ];
 

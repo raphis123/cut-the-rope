@@ -1048,7 +1048,8 @@ const Physics = (() => {
       }
     }
 
-    if (isCandyOutOfWorld(candy, w, h)) {
+    // An attached candy can swing beyond the viewport and return on its arc.
+    if (!attached && isCandyOutOfWorld(candy, w, h)) {
       return startLoseSequence(world, 'fall');
     }
 
