@@ -21,6 +21,7 @@ const BASE_LEVELS = [
   {
     id: 2,
     name: 'Two Ropes',
+    swing: 0.035,
     candy: { x: 0.35, y: 0.24 },
     omNom: { x: 0.65, y: 0.88 },
     anchors: [{ x: 0.35, y: 0.04 }, { x: 0.55, y: 0.06 }],
@@ -77,9 +78,9 @@ const BASE_LEVELS = [
       { x: 0.7, y: 0.04 }
     ],
     ropes: [
-      { anchorIndex: 0, segments: 8, attachToCandy: true },
-      { anchorIndex: 1, segments: 12 },
-      { anchorIndex: 2, segments: 8, attachToCandy: true }
+      { anchorIndex: 0, segments: 8, slack: 1.26, attachToCandy: true },
+      { anchorIndex: 1, segments: 12, slack: 1.26 },
+      { anchorIndex: 2, segments: 8, slack: 1.26, attachToCandy: true }
     ],
     stars: [
       { x: 0.42, y: 0.28 },
@@ -134,9 +135,9 @@ const BASE_LEVELS = [
       { x: 0.75, y: 0.04 }
     ],
     ropes: [
-      { anchorIndex: 0, segments: 8, attachToCandy: true },
-      { anchorIndex: 1, segments: 12 },
-      { anchorIndex: 2, segments: 8, attachToCandy: true }
+      { anchorIndex: 0, segments: 8, slack: 1.24, attachToCandy: true },
+      { anchorIndex: 1, segments: 12, slack: 1.18 },
+      { anchorIndex: 2, segments: 8, slack: 1.20, attachToCandy: true }
     ],
     stars: [
       { x: 0.42, y: 0.28 },
@@ -176,8 +177,8 @@ const BASE_LEVELS = [
       { x: 0.8, y: 0.03 }
     ],
     ropes: [
-      { anchorIndex: 0, segments: 10, attachToCandy: true },
-      { anchorIndex: 1, segments: 10, attachToCandy: true }
+      { anchorIndex: 0, segments: 10, slack: 1.32, attachToCandy: true },
+      { anchorIndex: 1, segments: 10, slack: 1.39, attachToCandy: true }
     ],
     stars: [
       { x: 0.42, y: 0.26 },
@@ -1866,65 +1867,78 @@ function mainStage(id, name, candy, receiver, anchors, stars, options = {}) {
 
 const MAIN_STAGES_11_TO_20 = [
   mainStage(11, 'First Rebound',
-    [0.25, 0.29], [0.72, 0.62],
-    [[0.25, 0.08]], [[0.195, 0.494], [0.211, 0.628], [0.555, 0.563]], {
-      swing: 0.26,
+    [0.25, 0.29], [0.82, 0.62],
+    [[0.25, 0.08]], [[0.235, 0.44], [0.37, 0.572], [0.605, 0.551]], {
+      swing: 0.064,
+      slack: [1.08],
       obstacles: [{ x: 0.28, y: 0.69, w: 0.33, h: 0.033, type: 'bounce', angle: 0.32 }],
     }),
   mainStage(12, 'Choose the Left Rope',
-    [0.49, 0.31], [0.18, 0.62],
-    [[0.25, 0.09], [0.73, 0.09]], [[0.293, 0.433], [0.252, 0.491], [0.225, 0.549]]),
+    [0.55, 0.3], [0.22, 0.675],
+    [[0.36, 0.09], [0.83, 0.235]], [[0.372, 0.343], [0.195, 0.33], [0.205, 0.495]], {
+      swing: 0.038,
+      slack: [1.07, 1.04],
+    }),
   mainStage(13, 'A Ride on the Breeze',
-    [0.26, 0.28], [0.44, 0.72],
-    [[0.26, 0.08]], [[0.221, 0.419], [0.231, 0.478], [0.278, 0.567]], {
-      swing: 0.3,
+    [0.26, 0.28], [0.44, 0.76],
+    [[0.26, 0.08]], [[0.25, 0.4], [0.261, 0.534], [0.337, 0.663]], {
+      swing: 0.082,
+      slack: [1.09],
       winds: [windZone(0.4, 0.58, 0.51, 0.28, 1, 1220)],
     }),
   mainStage(14, 'Against the Breeze',
-    [0.72, 0.29], [0.2, 0.6],
-    [[0.73, 0.08]], [[0.779, 0.48], [0.79, 0.651], [0.416, 0.562]], {
-      swing: 0.13,
-      slack: [1.08],
+    [0.72, 0.29], [0.18, 0.6],
+    [[0.73, 0.08]], [[0.753, 0.467], [0.61, 0.597], [0.39, 0.554]], {
+      swing: 0.06,
+      slack: [1.09],
       obstacles: [{ x: 0.72, y: 0.73, w: 0.36, h: 0.033, type: 'bounce', angle: -0.27 }],
       winds: [windZone(0.45, 0.54, 0.47, 0.24, -1, 530)],
     }),
   mainStage(15, 'Lift and Drop',
-    [0.36, 0.27], [0.52, 0.74],
-    [[0.36, 0.09]], [[0.311, 0.457], [0.432, 0.494], [0.534, 0.577]], {
+    [0.36, 0.27], [0.5, 0.78],
+    [[0.36, 0.09]], [[0.35, 0.385], [0.427, 0.455], [0.503, 0.66]], {
+      swing: 0.052,
+      slack: [1.08],
       bubbles: [bubbleAt(0.35, 0.64, 0.105, 0.12)],
     }),
   mainStage(16, 'Bounce to the Bubble',
-    [0.25, 0.28], [0.82, 0.66],
-    [[0.25, 0.08]], [[0.304, 0.506], [0.685, 0.55], [0.789, 0.533]], {
+    [0.25, 0.28], [0.83, 0.72],
+    [[0.25, 0.08]], [[0.24, 0.45], [0.397, 0.59], [0.78, 0.507]], {
+      swing: 0.046,
+      slack: [1.08],
       obstacles: [{ x: 0.26, y: 0.71, w: 0.36, h: 0.033, type: 'bounce', angle: 0.34 }],
       bubbles: [bubbleAt(0.55, 0.54, 0.115)],
     }),
   mainStage(17, 'Open the Right Route',
-    [0.43, 0.29], [0.82, 0.66],
-    [[0.15, 0.1], [0.43, 0.07], [0.65, 0.09]], [[0.79, 0.481], [0.799, 0.549], [0.782, 0.419]], {
-      slack: [1.3, 1.02, 1.29],
-      winds: [windZone(0.58, 0.65, 0.53, 0.29, 1, 480)],
+    [0.32, 0.26], [0.825, 0.775],
+    [[0.105, 0.23], [0.315, 0.075], [0.47, 0.135]], [[0.45, 0.345], [0.61, 0.33], [0.67, 0.566]], {
+      swing: 0.04,
+      slack: [1.18, 1.03, 1.24],
+      winds: [windZone(0.605, 0.575, 0.5, 0.26, 1, 980)],
     }),
   mainStage(18, 'Pop into the Breeze',
-    [0.28, 0.28], [0.78, 0.68],
-    [[0.28, 0.08]], [[0.254, 0.438], [0.481, 0.504], [0.613, 0.559]], {
-      swing: 0.12,
-      slack: [1.05],
+    [0.28, 0.28], [0.73, 0.65],
+    [[0.28, 0.08]], [[0.255, 0.4], [0.475, 0.484], [0.562, 0.534]], {
+      swing: 0.05,
+      slack: [1.06],
       winds: [windZone(0.44, 0.5, 0.58, 0.25, 1, 690)],
       bubbles: [bubbleAt(0.28, 0.65, 0.115)],
     }),
   mainStage(19, 'Four Lines, One Rebound',
-    [0.46, 0.28], [0.86, 0.54],
-    [[0.16, 0.1], [0.35, 0.13], [0.55, 0.12], [0.7, 0.105]], [[0.612, 0.511], [0.632, 0.581], [0.735, 0.548]], {
-      slack: [1.3, 1.02, 1.09, 1.3],
+    [0.355, 0.235], [0.85, 0.53],
+    [[0.12, 0.135], [0.155, 0.36], [0.345, 0.07], [0.59, 0.125]], [[0.41, 0.31], [0.55, 0.335], [0.656, 0.445]], {
+      swing: 0.04,
+      slack: [1.4, 1.27, 1.025, 1.19],
       obstacles: [{ x: 0.62, y: 0.64, w: 0.4, h: 0.033, type: 'bounce', angle: 0.17 }],
     }),
   mainStage(20, 'One Continuous Relay',
-    [0.4, 0.27], [0.82, 0.6],
-    [[0.18, 0.08], [0.32, 0.09]], [[0.267, 0.508], [0.63, 0.519], [0.73, 0.491]], {
-      obstacles: [{ x: 0.33, y: 0.76, w: 0.37, h: 0.033, type: 'bounce', angle: 0.28 }],
-      winds: [windZone(0.67, 0.39, 0.44, 0.16, 1, 780)],
-      bubbles: [bubbleAt(0.55, 0.55, 0.115)],
+    [0.438, 0.26], [0.84, 0.68],
+    [[0.78, 0.215], [0.34, 0.08]], [[0.264, 0.295], [0.596, 0.43], [0.71, 0.54]], {
+      swing: 0.038,
+      slack: [1.018, 1.072],
+      obstacles: [{ x: 0.3, y: 0.76, w: 0.37, h: 0.033, type: 'bounce', angle: 0.195 }],
+      winds: [windZone(0.63, 0.38, 0.49, 0.19, 1, 990)],
+      bubbles: [bubbleAt(0.465, 0.555, 0.12)],
     }),
 ];
 

@@ -23,7 +23,6 @@
   let progress = loadProgress();
   let gameState = 'menu';
   let lastTime = 0;
-  let lastDt = 0.016;
   let physicsRemainder = 0;
   const MAIN_BOARD_STEP = 1 / 60;
   let cutPoints = [];
@@ -204,27 +203,6 @@
     }
   }
 
-  const firstCushionLevel = LEVELS.findIndex((level) =>
-    (level.obstacles || []).some((obstacle) => obstacle.type === 'bounce'));
-  const guidesSeenThisSession = new Set();
-
-  function getLevelGuide(index) {
-    const kind = index === 0 ? 'cut' : index === firstCushionLevel ? 'cushion' : null;
-    if (!kind || guidesSeenThisSession.has(kind)) return null;
-    try {
-      if (localStorage.getItem('bitda.mainGuide.art2.' + kind)) return null;
-    } catch {}
-    return kind;
-  }
-
-  function rememberGuide(kind) {
-    if (guidesSeenThisSession.has(kind)) return;
-    guidesSeenThisSession.add(kind);
-    try {
-      localStorage.setItem('bitda.mainGuide.art2.' + kind, '1');
-    } catch {}
-  }
-
   function loadLevel(index) {
     if (index < 0 || index >= LEVELS.length) return;
     clearPendingOverlays();
@@ -243,10 +221,11 @@
     physicsRemainder = 0;
     // 🎭 현재 레벨 인덱스를 world에 저장 (렌더러에서 캐릭터 선택 시 사용)
     world.levelIndex = index;
-    world.guide = getLevelGuide(index);
+    // Every attempt gets one demonstration, including a restart or a retry.
+    world.guide = index === 0 || index === 1;
     // 이전 레벨 이펙트 완전 제거
     world.effects = [];
-    cutPoints = [];
+    endCut();
     collectedThisLevel = 0;
     hudDisplayedStars = 0;
     hudPendingStars = 0;
@@ -401,16 +380,14 @@
   }
 
   function advanceWorld(dt) {
-    if (!world.fixedBoard) return Physics.updateWorld(world, dt);
-
+    // Simulate every campaign stage on the same clock, independent of display Hz.
     physicsRemainder += dt;
     let result = { won: false, lost: false };
     const collected = [];
-    while (physicsRemainder >= MAIN_BOARD_STEP) {
+    while (physicsRemainder + 1e-9 >= MAIN_BOARD_STEP) {
       result = Physics.updateWorld(world, MAIN_BOARD_STEP);
       collected.push(...world.collectedStarsThisFrame);
       physicsRemainder -= MAIN_BOARD_STEP;
-      if (result.won || result.lost) break;
     }
     world.collectedStarsThisFrame = collected;
     return result;
@@ -418,8 +395,7 @@
 
   function gameLoop(timestamp) {
     animFrameId = null;
-    const dt = Math.min((timestamp - lastTime) / 1000, 0.033);
-    lastDt = world?.fixedBoard ? MAIN_BOARD_STEP : dt;
+    const dt = Math.max(0, Math.min((timestamp - lastTime) / 1000, 4 * MAIN_BOARD_STEP));
     lastTime = timestamp;
 
     if ((gameState === 'playing' || gameState === 'celebrating' || gameState === 'losing') && world) {
@@ -458,7 +434,6 @@
     }
 
     if (world && shouldRunGameLoop()) {
-      if (world.guide && world.time >= 0.42) rememberGuide(world.guide);
       Renderer.drawWorld(world, isCutting ? cutPoints : null);
     }
 
@@ -469,10 +444,6 @@
 
   function startCut(x, y) {
     if (gameState !== 'playing') return;
-    if (world.guide) {
-      rememberGuide(world.guide);
-      world.guide = null;
-    }
     if (tryPopBubble(x, y)) return;
     if (window.GameSettings) {
       GameSettings.unlockAudio();
@@ -506,54 +477,31 @@
     if (distSq > GamePerf.cutMoveThresholdSq()) {
       const segmentDistance = Math.sqrt(distSq);
       cutPoints.push({ x, y, ts: performance.now() });
-      if (cutPoints.length > 2) {
-        const didCut = Physics.processCutPath(world, cutPoints.slice(-2), lastDt);
-        if (window.GameSettings) {
-          const dt = Math.max(lastDt || 0.016, 0.008);
-          const nowMs = performance.now();
-          const cutSoundElapsed = nowMs - cutSoundStartAt;
-          const fadeT = cutSoundElapsed <= CUT_SOUND_FADE_START_MS
-            ? 0
-            : Math.min(1, (cutSoundElapsed - CUT_SOUND_FADE_START_MS) / (CUT_SOUND_MAX_DURATION_MS - CUT_SOUND_FADE_START_MS));
-          const fadeFactor = 1 - (fadeT * fadeT * (3 - 2 * fadeT));
-          if (cutSoundElapsed <= CUT_SOUND_MAX_DURATION_MS && (didCut || nowMs - lastCutSoundAt >= CUT_SOUND_INTERVAL_MS)) {
-            lastCutSoundAt = nowMs;
-            GameSettings.play('cut', {
-              distance: segmentDistance,
-              speed: segmentDistance / dt,
-              hit: didCut,
-              fade: fadeFactor
-            });
-          }
+      // Consume each segment once, before a moving rope can sweep into an old swipe.
+      const didCut = Physics.processCut(world, last.x, last.y, x, y);
+      if (didCut) world.guide = false;
+      if (window.GameSettings) {
+        const dt = Math.max((performance.now() - last.ts) / 1000, 0.008);
+        const nowMs = performance.now();
+        const cutSoundElapsed = nowMs - cutSoundStartAt;
+        const fadeT = cutSoundElapsed <= CUT_SOUND_FADE_START_MS
+          ? 0
+          : Math.min(1, (cutSoundElapsed - CUT_SOUND_FADE_START_MS) / (CUT_SOUND_MAX_DURATION_MS - CUT_SOUND_FADE_START_MS));
+        const fadeFactor = 1 - (fadeT * fadeT * (3 - 2 * fadeT));
+        if (cutSoundElapsed <= CUT_SOUND_MAX_DURATION_MS && (didCut || nowMs - lastCutSoundAt >= CUT_SOUND_INTERVAL_MS)) {
+          lastCutSoundAt = nowMs;
+          GameSettings.play('cut', {
+            distance: segmentDistance,
+            speed: segmentDistance / dt,
+            hit: didCut,
+            fade: fadeFactor
+          });
         }
       }
     }
   }
 
   function endCut() {
-    if (isCutting && cutPoints.length > 1 && world) {
-      const didCut = Physics.processCutPath(world, cutPoints, lastDt);
-      const cutSoundElapsed = performance.now() - cutSoundStartAt;
-      if (window.GameSettings && cutPoints.length <= 2 && cutSoundElapsed <= CUT_SOUND_MAX_DURATION_MS) {
-        let totalDistance = 0;
-        for (let i = 1; i < cutPoints.length; i++) {
-          const dx = cutPoints[i].x - cutPoints[i - 1].x;
-          const dy = cutPoints[i].y - cutPoints[i - 1].y;
-          totalDistance += Math.sqrt(dx * dx + dy * dy);
-        }
-        const strokeTime = Math.max((cutPoints.length - 1) * Math.max(lastDt || 0.016, 0.008), 0.016);
-        const fadeT = cutSoundElapsed <= CUT_SOUND_FADE_START_MS
-          ? 0
-          : Math.min(1, (cutSoundElapsed - CUT_SOUND_FADE_START_MS) / (CUT_SOUND_MAX_DURATION_MS - CUT_SOUND_FADE_START_MS));
-        const fadeFactor = 1 - (fadeT * fadeT * (3 - 2 * fadeT));
-        GameSettings.play('cut', {
-          distance: totalDistance,
-          speed: totalDistance / strokeTime,
-          hit: didCut,
-          fade: fadeFactor
-        });
-      }
-    }
     isCutting = false;
     cutPoints = [];
     cutSoundStartAt = 0;
@@ -572,9 +520,10 @@
   });
 
   window.addEventListener('mouseup', e => {
-    if (isCutting && cutPoints.length <= 1) {
+    if (isCutting) {
       const p = getCanvasPoint(e.clientX, e.clientY);
-      tryPopBubble(p.x, p.y);
+      moveCut(p.x, p.y);
+      if (cutPoints.length <= 1) tryPopBubble(p.x, p.y);
     }
     endCut();
   });
@@ -595,10 +544,11 @@
 
   canvas.addEventListener('touchend', e => {
     e.preventDefault();
-    if (isCutting && cutPoints.length <= 1 && e.changedTouches[0]) {
+    if (isCutting && e.changedTouches[0]) {
       const t = e.changedTouches[0];
       const p = getCanvasPoint(t.clientX, t.clientY);
-      tryPopBubble(p.x, p.y);
+      moveCut(p.x, p.y);
+      if (cutPoints.length <= 1) tryPopBubble(p.x, p.y);
     }
     endCut();
   }, { passive: false });

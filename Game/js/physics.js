@@ -1,5 +1,5 @@
 ﻿/**
- * Verlet rope physics with natural sag, swing, and clean rope splitting on cut.
+ * Pendulum constraints for the candy, Verlet motion for detached rope pieces.
  */
 const GamePerf = (() => {
   const ROPE_SEGMENT_DENSITY = 1.5;
@@ -40,13 +40,6 @@ const GamePerf = (() => {
     return 39;
   }
 
-  function settleSteps() {
-    if (isVeryLowEnd) return 10;
-    if (isLowEnd) return 16;
-    if (isTouch) return 20;
-    return 35;
-  }
-
   function cutMoveThresholdSq() {
     if (isVeryLowEnd) return 36;
     if (isLowEnd) return 25;
@@ -61,7 +54,6 @@ const GamePerf = (() => {
     getDprCap,
     getRopeQuality,
     maxRopeSegments,
-    settleSteps,
     cutMoveThresholdSq
   };
 })();
@@ -69,11 +61,9 @@ const GamePerf = (() => {
 const Physics = (() => {
   const GRAVITY = 1100;
   const ROPE_DAMPING = 0.992;
-  const CANDY_DAMPING = 0.994;
+  const SWING_DRAG = 0.13;
   const ROPE_SLACK = 1.2;
   const CANDY_RADIUS_NORM = 0.035;
-  const CANDY_MASS = 2.5;
-  const ROPE_POINT_MASS = 1;
   const OBSTACLE_ROLL_DRAG = 0.09;
   const OBSTACLE_ICE_DRAG = 0.012;
   const OBSTACLE_STONE_DRAG = 0.16;
@@ -162,6 +152,7 @@ const Physics = (() => {
       this.id = id;
       this.points = points;
       this.segmentLength = segmentLength;
+      this.length = segmentLength * (points.length - 1);
       this.active = true;
       this.attachedToCandy = false;
       this.fadeStartTime = null;
@@ -214,8 +205,6 @@ const Physics = (() => {
     constructor(x, y, radius) {
       this.x = x;
       this.y = y;
-      this.oldX = x;
-      this.oldY = y;
       this.vx = 0;
       this.vy = 0;
       this.radius = radius;
@@ -237,23 +226,36 @@ const Physics = (() => {
       this.angle += this.spin * dt;
     }
 
-    verletStep(dt, gravity) {
-      const vx = (this.x - this.oldX) * CANDY_DAMPING;
-      const vy = (this.y - this.oldY) * CANDY_DAMPING;
-      this.oldX = this.x;
-      this.oldY = this.y;
-      this.x += vx;
-      this.y += vy + gravity * dt * dt;
-      this.vx = vx / Math.max(dt, 0.001);
-      this.vy = vy / Math.max(dt, 0.001);
-      this.spin += ((this.vx / this.radius) - this.spin) * Math.min(1, 8 * dt);
-      this.stepRotation(dt);
-    }
+    updateHanging(dt, gravity) {
+      // Velocity is always in pixels per second, even on the frame of a cut.
+      const drag = Math.exp(-SWING_DRAG * dt);
+      this.vx *= drag;
+      this.vy = this.vy * drag + gravity * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
 
-    transferVerletToVelocity(scale) {
-      this.vx = (this.x - this.oldX) * scale;
-      this.vy = (this.y - this.oldY) * scale;
-      this.syncSpinFromMotion();
+      // A taut string can pull, never push. Remove only outward radial
+      // motion, keeping the tangential velocity through a change of pivot.
+      for (let pass = 0; pass < 8; pass++) {
+        let corrected = false;
+        for (const rope of this.attachedRopes) {
+          const pin = rope.points[0];
+          const dx = this.x - pin.x;
+          const dy = this.y - this.radius * 0.35 - pin.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 <= rope.length * rope.length + 1e-7) continue;
+          const excess = 1 - rope.length / Math.sqrt(d2);
+          this.x -= dx * excess;
+          this.y -= dy * excess;
+          const outward = Math.max(0, (this.vx * dx + this.vy * dy) / d2);
+          this.vx -= dx * outward;
+          this.vy -= dy * outward;
+          corrected = true;
+        }
+        if (!corrected) break;
+      }
+      this.spin += (this.vx / this.radius - this.spin) * Math.min(1, 8 * dt);
+      this.stepRotation(dt);
     }
 
     updateFalling(dt, gravity, w, h) {
@@ -268,8 +270,6 @@ const Physics = (() => {
       this.vy *= 0.999;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
-      this.oldX = this.x;
-      this.oldY = this.y;
 
       const targetSpin = this.vx / this.radius;
       this.spin += (targetSpin - this.spin) * Math.min(1, 10 * dt);
@@ -359,119 +359,84 @@ const Physics = (() => {
     return OBSTACLE_ROLL_DRAG;
   }
 
-  function buildRopePoints(startX, startY, endX, endY, segments, slack, minDim) {
-    const straight = dist(startX, startY, endX, endY);
-    const segLen = (straight * slack) / segments;
-    const sag = straight * 0.08 + minDim * 0.015;
-    const points = [];
-
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      const px = startX + (endX - startX) * t;
-      const py = startY + (endY - startY) * t + sag * Math.sin(t * Math.PI);
-      points.push(new RopePoint(px, py, false));
-    }
-
-    return { points, segLen };
-  }
-
-  function isRopeSupportingCandy(rope, candy) {
-    if (!rope.active || !rope.isAnchored() || !rope.attachedToCandy) return false;
-    const hook = getCandyHook(candy);
-    const tail = rope.points[rope.points.length - 1];
-    return dist(tail.x, tail.y, hook.x, hook.y) < rope.segmentLength * 2.5;
-  }
-
-  function isCandySupported(world) {
-    return world.candy.attachedRopes.some((r) => isRopeSupportingCandy(r, world.candy));
+  function buildRopePoints(startX, startY, endX, endY, segments, slack) {
+    const length = dist(startX, startY, endX, endY) * slack;
+    const points = Array.from({ length: segments + 1 },
+      (_, i) => new RopePoint(startX, startY, i === 0));
+    return { points, segLen: length / segments };
   }
 
   function isCandyAttached(world) {
-    if (world.candy.inBubble) return false;
-    return isCandySupported(world);
+    return !world.candy.inBubble && world.candy.attachedRopes.length > 0;
   }
 
-  function constrainRopeToCandy(rope, candy) {
-    if (!isRopeSupportingCandy(rope, candy)) return;
-    const attach = rope.points[rope.points.length - 1];
+  // Solve the hanging chain (catenary) by arc length. Both hit testing
+  // and drawing use these points, but they never drive the candy.
+  function shapeRopes(candy, initial = false) {
     const hook = getCandyHook(candy);
-    const dx = hook.x - attach.x;
-    const dy = hook.y - attach.y;
-    const d = Math.sqrt(dx * dx + dy * dy);
-    if (d < 0.5) return;
-    const nx = dx / d;
-    const ny = dy / d;
-    const total = CANDY_MASS + ROPE_POINT_MASS;
-    attach.x += nx * d * (CANDY_MASS / total);
-    attach.y += ny * d * (CANDY_MASS / total);
-    candy.x -= nx * d * (ROPE_POINT_MASS / total);
-    candy.y -= ny * d * (ROPE_POINT_MASS / total);
-  }
-
-  function solveConstraints(world, includeCandy) {
-    const { candy, ropes, quality } = world;
-    let iterations = quality.iterations;
-    if (candy.collected && GamePerf.isLowEnd) {
-      iterations = Math.max(2, iterations - 2);
-    }
-    for (let i = 0; i < iterations; i++) {
-      ropes.forEach((rope) => {
-        if (rope.active) rope.constrainSegments();
-      });
-      if (includeCandy && isCandyAttached(world)) {
-        ropes.forEach((rope) => constrainRopeToCandy(rope, candy));
+    for (const rope of candy.attachedRopes) {
+      const { points, length } = rope;
+      const pin = points[0];
+      const dx = hook.x - pin.x;
+      const dy = hook.y - pin.y;
+      const span = Math.abs(dx);
+      const slack = length * length - dx * dx - dy * dy > 0.01;
+      let a, origin, offset, height;
+      if (slack && span > 0.1) {
+        // sinh(z) / z increases monotonically. Bisection stays stable
+        // even for an almost vertical line or a barely slack string.
+        const ratio = Math.sqrt(length * length - dy * dy) / span;
+        let low = 0, high = 18;
+        for (let k = 0; k < 16; k++) {
+          const z = (low + high) / 2;
+          if (Math.sinh(z) < ratio * z) low = z;
+          else high = z;
+        }
+        a = span / (2 * high);
+        origin = -(length + dy / Math.tanh(high)) / 2;
+        offset = Math.asinh(origin / a);
+        height = Math.hypot(a, origin);
+      }
+      const n = points.length - 1;
+      for (let i = 1; i <= n; i++) {
+        const p = points[i];
+        const t = i / n;
+        let x = pin.x + dx * t, y = pin.y + dy * t;
+        if (slack && i < n) {
+          if (span > 0.1) {
+            const s = origin + t * length;
+            x = pin.x + Math.sign(dx) * a * (Math.asinh(s / a) - offset);
+            y = pin.y + height - Math.hypot(a, s);
+          } else {
+            y = pin.y + Math.min(t * length, dy + (1 - t) * length);
+          }
+        }
+        p.oldX = initial ? x : p.x;
+        p.oldY = initial ? y : p.y;
+        p.x = x;
+        p.y = y;
       }
     }
   }
 
-  function settleRopes(world, steps) {
-    for (let s = 0; s < steps; s++) {
-      world.ropes.forEach((rope) => {
-        rope.points.forEach((p) => p.update(0.016, GRAVITY));
-      });
-      solveConstraints(world, true);
+  function stepFragments(world, dt) {
+    for (const rope of world.ropes) {
+      if (!rope.active || rope.attachedToCandy) continue;
+      for (const p of rope.points) p.update(dt, GRAVITY);
+      for (let i = 0; i < world.quality.iterations; i++) rope.constrainSegments();
     }
   }
 
-  function applyInitialPendulumsSwing(world, level) {
-    const { candy, w, h } = world;
-    const minDim = Math.min(w, h);
-    const push = minDim * 0.014 * (level.fixedBoard ? (level.swing ?? 1) : 1);
-    let dir = 1;
-    if (level && level.omNom && level.candy) {
-      if (level.omNom.x > level.candy.x + 0.02) dir = 1;
-      else if (level.omNom.x < level.candy.x - 0.02) dir = -1;
-      else dir = level.id % 2 === 0 ? 1 : -1;
-    }
-
-    candy.x += push * dir;
-    candy.oldX = candy.x - push * dir * 1.8;
-    candy.oldY = candy.y;
-
-    const hook = getCandyHook(candy);
-
-    world.ropes.forEach((rope) => {
-      if (!rope.active || !rope.attachedToCandy) return;
-
-      const tail = rope.points[rope.points.length - 1];
-      tail.x = hook.x;
-      tail.y = hook.y;
-      tail.oldX = tail.x - push * dir * 1.8;
-      tail.oldY = tail.y;
-
-      const nudgeCount = Math.min(4, rope.points.length - 1);
-      for (let i = 1; i <= nudgeCount; i++) {
-        const p = rope.points[rope.points.length - 1 - i];
-        if (p.pinned) break;
-        const falloff = 1 - (i - 1) / nudgeCount;
-        p.x += push * dir * falloff * 0.45;
-        p.oldX = p.x - push * dir * falloff * 0.6;
-      }
-    });
-  }
-
-  function pruneCandyRopes(world) {
-    world.candy.attachedRopes = world.candy.attachedRopes.filter((r) => r.active);
+  function startSwing(world, level) {
+    const { candy, w } = world;
+    const aim = level.omNom.x - level.candy.x;
+    const dir = Math.sign(aim) || (level.id % 2 === 0 ? 1 : -1);
+    const sideShot = Math.abs(aim) > 0.2 && candy.attachedRopes.length === 1;
+    // Speeds are fractions of board width per second. Off-centre single
+    // ropes need enough swing to reach a receiver behind an obstacle.
+    const speed = level.swing ?? (sideShot ? 0.39 : 0.065);
+    candy.vx = dir * w * speed;
+    shapeRopes(candy, true);
   }
 
   function destroyCandyRopeSegments(world) {
@@ -509,7 +474,7 @@ const Physics = (() => {
   }
 
   function snapApart(upperTip, lowerTip, hitPoint) {
-    if (!upperTip || !lowerTip) return;
+    if (!upperTip || upperTip.pinned || !lowerTip) return;
     const push = 4;
     if (hitPoint) {
       upperTip.x = hitPoint.x - push * 0.5;
@@ -525,13 +490,21 @@ const Physics = (() => {
       lowerTip.x += (dx / len) * push;
       lowerTip.y += (dy / len) * push;
     }
+    upperTip.oldX = upperTip.x;
+    upperTip.oldY = upperTip.y;
     lowerTip.oldX = lowerTip.x;
     lowerTip.oldY = lowerTip.y;
   }
 
   function splitRopeAt(world, rope, segmentIndex, hitPoint) {
-    if (!rope.active) return false;
+    if (!rope.active || !rope.attachedToCandy) return false;
 
+    // Sever the link unconditionally, including hits right beside the hook.
+    rope.attachedToCandy = false;
+    rope.fadeStartTime = world.time;
+    const attached = world.candy.attachedRopes;
+    const index = attached.indexOf(rope);
+    if (index !== -1) attached.splice(index, 1);
     const upperPoints = rope.points.slice(0, segmentIndex + 1);
     const lowerPoints = rope.points.slice(segmentIndex + 1);
 
@@ -568,9 +541,6 @@ const Physics = (() => {
       );
     }
 
-    if (!rope.active) rope.attachedToCandy = false;
-
-    pruneCandyRopes(world);
     return true;
   }
 
@@ -598,11 +568,8 @@ const Physics = (() => {
       );
       const hook = getCandyHook(candy);
       const { points, segLen } = buildRopePoints(
-        anchor.x, anchor.y, hook.x, hook.y, segments, ropeDef.slack ?? ROPE_SLACK, minDim
+        anchor.x, anchor.y, hook.x, hook.y, segments, ropeDef.slack ?? ROPE_SLACK
       );
-      points[0].pinned = true;
-      points[0].x = anchor.x;
-      points[0].y = anchor.y;
       const rope = new Rope(ropeId++, points, segLen);
       rope.attachedToCandy = true;
       ropes.push(rope);
@@ -659,12 +626,10 @@ const Physics = (() => {
     world.time = 0;
     world.effects = effects;
     world.collectedStarsThisFrame = [];
-    world.starCollectEnabledAt = 0.35;
     world.justStartedLevel = true;
 
-    settleRopes(world, fixedBoard ? 20 : GamePerf.settleSteps());
-    applyInitialPendulumsSwing(world, level);
-    
+    startSwing(world, level);
+
     // 레벨 초기화 완료 후 각 별의 초기 상태 기록
     initializeStarCollisionState(world);
     
@@ -682,14 +647,6 @@ const Physics = (() => {
         rope.attachedToCandy = false;
       }
     });
-    pruneCandyRopes(world);
-  }
-
-  function releaseCandyFromRopes(candy, dt) {
-    if (!candy.falling) {
-      candy.falling = true;
-      candy.transferVerletToVelocity(1 / Math.max(dt || 0.016, 0.001));
-    }
   }
 
   function resolveCandyObstacle(candy, obstacle) {
@@ -1000,14 +957,10 @@ const Physics = (() => {
       candy.loseY = candy.y;
     }
 
-    ropes.forEach((rope) => {
-      if (!rope.active) return;
-      rope.points.forEach((p) => p.update(dt, gravity));
-    });
-    solveConstraints(world, false);
+    stepFragments(world, dt);
 
     ropes.forEach((rope) => {
-      if (!rope.active) return;
+      if (!rope.active || rope.attachedToCandy) return;
       rope.points.forEach((p) => {
         if (p.pinned) return;
         obstacles.forEach((obs) => resolvePointRect(p, obs));
@@ -1035,11 +988,7 @@ const Physics = (() => {
 
     if (candy.collected) {
       updateEatingAnim(omNom, candy, dt);
-      ropes.forEach((rope) => {
-        if (!rope.active) return;
-        rope.points.forEach((p) => p.update(dt, gravity));
-      });
-      solveConstraints(world, false);
+      stepFragments(world, dt);
       return { won: true, lost: false,starsCollected: world.stars.filter((s) => s.collected).length };
     }
 
@@ -1049,16 +998,12 @@ const Physics = (() => {
       return { won: false, lost: true, starsCollected: world.stars.filter((s) => s.collected).length };
     }
 
-    if (attached) candy.verletStep(dt, gravity);
+    stepFragments(world, dt);
 
-    ropes.forEach((rope) => {
-      if (!rope.active) return;
-      rope.points.forEach((p) => p.update(dt, gravity));
-    });
-
-    solveConstraints(world, true);
-
-    if (!attached) {
+    if (attached) {
+      candy.updateHanging(dt, gravity);
+      shapeRopes(candy);
+    } else {
       candy.updateFalling(dt, gravity, w, h);
       if ((candy.falling || candy.inBubble) && !(world.fixedBoard && candy.inBubble)) {
         winds.forEach((wind) => {
@@ -1084,11 +1029,6 @@ const Physics = (() => {
 
     world.stars.forEach((star) => {
       star.update(dt);
-      if (world.time < (world.starCollectEnabledAt || 0)) {
-        star.wasCandyTouching = dist(candy.x, candy.y, star.x, star.y) < candy.radius + star.radius;
-        return;
-      }
-
       const isTouchingCandy = dist(candy.x, candy.y, star.x, star.y) < candy.radius + star.radius;
 
       if (!isTouchingCandy) {
@@ -1124,15 +1064,13 @@ const Physics = (() => {
     }
 
     bubbles.forEach((bubble) => {
-      if (bubble.popped) return;
+      if (attached || bubble.popped) return;
       if (dist(candy.x, candy.y, bubble.x, bubble.y) < bubble.radius + candy.radius * 0.5) {
         candy.inBubble = true;
         candy.falling = true;
         candy.vx *= 0.75;
         candy.vy = BUBBLE_RISE_SPEED;
         candy.bubbleDrift = bubble.drift;
-        candy.oldX = candy.x;
-        candy.oldY = candy.y;
         candy.syncSpinFromMotion();
         bubble.popped = true;
       }
@@ -1146,7 +1084,7 @@ const Physics = (() => {
     obstacles.forEach((obs) => resolveCandyObstacle(candy, obs));
 
     ropes.forEach((rope) => {
-      if (!rope.active) return;
+      if (!rope.active || rope.attachedToCandy) return;
       rope.points.forEach((p) => {
         if (p.pinned) return;
         obstacles.forEach((obs) => resolvePointRect(p, obs));
@@ -1198,7 +1136,7 @@ const Physics = (() => {
     return distSq < r * r;
   }
 
-  function processCut(world, x1, y1, x2, y2, dt) {
+  function processCut(world, x1, y1, x2, y2) {
     if (cutHitsBubble(world.candy, x1, y1, x2, y2)) {
       popBubble(world.candy);
     }
@@ -1209,32 +1147,23 @@ const Physics = (() => {
       }
     });
 
-    const hits = [];
-    world.ropes.forEach((rope) => {
-      if (!rope.active) return;
-      rope.getSegments().forEach((seg) => {
+    let cut = false;
+    for (const rope of world.candy.attachedRopes.slice()) {
+      for (const seg of rope.getSegments()) {
         const hit = lineIntersect(x1, y1, x2, y2, seg.p1.x, seg.p1.y, seg.p2.x, seg.p2.y);
-        if (hit) hits.push({ rope, index: seg.index, point: hit });
-      });
-    });
-
-    if (hits.length === 0) return false;
-
-    hits.forEach((h) => splitRopeAt(world, h.rope, h.index, h.point));
-
-    if (!isCandySupported(world)) {
-      releaseCandyFromRopes(world.candy, dt);
-    } else {
-      world.candy.falling = false;
+        if (!hit) continue;
+        cut = splitRopeAt(world, rope, seg.index, hit) || cut;
+        break;
+      }
     }
-
-    return true;
+    if (cut) world.candy.falling = !isCandyAttached(world);
+    return cut;
   }
 
-  function processCutPath(world, points, dt) {
+  function processCutPath(world, points) {
     let anyCut = false;
     for (let i = 1; i < points.length; i++) {
-      if (processCut(world, points[i - 1].x, points[i - 1].y, points[i].x, points[i].y, dt)) {
+      if (processCut(world, points[i - 1].x, points[i - 1].y, points[i].x, points[i].y)) {
         anyCut = true;
       }
     }

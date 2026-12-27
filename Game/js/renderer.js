@@ -966,7 +966,7 @@ const Renderer = (() => {
 
     if (type === 'bounce') {
       if (assets.cushionPad) {
-        ctx.drawImage(assets.cushionPad, obs.x, obs.y, obs.w, obs.h * 2.5);
+        ctx.drawImage(assets.cushionPad, obs.x, obs.y, obs.w, Math.min(obs.h * 2.5, obs.w * 0.48));
         ctx.restore();
         return;
       }
@@ -1359,7 +1359,7 @@ const Renderer = (() => {
     ctx.restore();
   }
 
-  function drawStar(star, time) {
+  function drawStar(star, time, blueBoard) {
     if (star.collected) return;
 
     const r = star.radius;
@@ -1374,7 +1374,13 @@ const Renderer = (() => {
     ctx.scale(pulse, pulse);
 
     if (assets.star) {
-      ctx.drawImage(assets.star, -r, -r, r * 3, r * 3);
+      // Center the sprite over its hit area, including on the ice backdrop.
+      if (blueBoard) {
+        ctx.shadowColor = 'rgba(13, 70, 121, 0.84)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 1;
+      }
+      ctx.drawImage(assets.star, -r * 1.5, -r * 1.5, r * 3, r * 3);
       ctx.restore();
       return;
     }
@@ -2135,43 +2141,37 @@ const Renderer = (() => {
   }
 
   function drawSwipeGuide(world) {
-    if (!world.guide || world.time < 0.42 || world.time > 2.25) return;
-    const rope = world.ropes.find((candidate) => candidate.active && candidate.attachedToCandy);
-    if (!rope) return;
-
-    const size = Math.min(world.w, world.h) * 0.13;
-    const point = rope.points[Math.floor(rope.points.length * 0.53)];
-    const pad = world.guide === 'cushion'
-      ? world.obstacles.find((obstacle) => obstacle.type === 'bounce')
-      : null;
-    const padCue = pad ? 0.48 : 0;
     const elapsed = world.time - 0.42;
-    const progress = Math.max(0, Math.min(1, (elapsed - padCue) / 0.73));
-    const startX = point.x - size * 1.28;
-    const x = startX + size * 2.56 * progress;
-    const showingPad = pad && elapsed < padCue;
-    const handX = showingPad ? pad.x + pad.w / 2 : x;
-    const handY = showingPad ? pad.y - 4 : point.y;
+    if (!world.guide || !assets.swipeHand || elapsed < 0 || elapsed >= 1.4) return;
+    const rope = world.ropes[0];
+    if (!rope?.active || !rope.attachedToCandy) return;
+
+    // On level 2, swipe outwards from the gap so the right rope stays intact.
+    const twoRopes = world.levelIndex === 1;
+    const size = Math.min(world.w, world.h) * 0.26;
+    const handWidth = size * assets.swipeHand.naturalWidth / assets.swipeHand.naturalHeight;
+    const point = rope.points[Math.floor(rope.points.length * (twoRopes ? 0.22 : 0.29))];
+    const startX = twoRopes
+      ? point.x + Math.min(size * 0.32, (world.anchors[1].x - point.x) * 0.45)
+      : point.x - size * 0.68;
+    const endX = point.x + size * (twoRopes ? -0.82 : 0.68);
+    const t = Math.max(0, Math.min(1, (elapsed - 0.14) / 0.82));
+    const handX = startX + (endX - startX) * t * t * (3 - 2 * t);
 
     ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, elapsed * 9, (padCue + 1.25 - elapsed) * 5));
-    if (!showingPad) {
-      ctx.lineCap = 'round';
-      ctx.setLineDash([1, size * 0.2]);
-      ctx.lineWidth = Math.max(3, size * 0.085);
-      ctx.strokeStyle = '#fff5c7';
-      ctx.shadowColor = '#172846';
-      ctx.shadowBlur = 4;
-      ctx.beginPath();
-      ctx.moveTo(startX, point.y);
-      ctx.lineTo(x, point.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    if (assets.swipeHand) {
-      const handWidth = size * assets.swipeHand.naturalWidth / assets.swipeHand.naturalHeight;
-      ctx.drawImage(assets.swipeHand, handX - handWidth * 0.37, handY, handWidth, size);
-    }
+    ctx.globalAlpha = Math.min(1, elapsed * 8, (1.4 - elapsed) * 5);
+    ctx.lineCap = 'round';
+    ctx.setLineDash([1, size * 0.1]);
+    ctx.lineWidth = Math.max(3, size * 0.045);
+    ctx.strokeStyle = '#fff5c7';
+    ctx.shadowColor = '#172846';
+    ctx.shadowBlur = 4;
+    ctx.beginPath();
+    ctx.moveTo(startX, point.y);
+    ctx.lineTo(handX, point.y);
+    ctx.stroke();
+    // The fingertip sits 53 px across the 128 px sprite.
+    ctx.drawImage(assets.swipeHand, handX - handWidth * (53 / 128), point.y, handWidth, size);
     ctx.restore();
   }
 
@@ -2200,7 +2200,7 @@ const Renderer = (() => {
     drawEffects(world);
     
     world.stars.forEach(s => {
-      drawStar(s, world.time || 0);
+      drawStar(s, world.time || 0, world.fixedBoard);
     });
     
     // 🎭 캐릭터 (줄과 사탕보다 먼저 그리기)
