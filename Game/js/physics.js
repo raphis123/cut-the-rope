@@ -62,6 +62,9 @@ const Physics = (() => {
   const GRAVITY = 1100;
   const ROPE_DAMPING = 0.992;
   const SWING_DRAG = 0.13;
+  // Spring and damping coefficients per unit mass (s^-2 and s^-1).
+  const ROPE_STIFFNESS = 1000;
+  const ROPE_DAMPING_RATE = 26;
   const ROPE_SLACK = 1.2;
   const CANDY_RADIUS_NORM = 0.035;
   const OBSTACLE_ROLL_DRAG = 0.09;
@@ -234,25 +237,24 @@ const Physics = (() => {
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // A taut string can pull, never push. Remove only outward radial
-      // motion, keeping the tangential velocity through a change of pivot.
-      for (let pass = 0; pass < 8; pass++) {
-        let corrected = false;
-        for (const rope of this.attachedRopes) {
-          const pin = rope.points[0];
-          const dx = this.x - pin.x;
-          const dy = this.y - this.radius * 0.35 - pin.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 <= rope.length * rope.length + 1e-7) continue;
-          const excess = 1 - rope.length / Math.sqrt(d2);
-          this.x -= dx * excess;
-          this.y -= dy * excess;
-          const outward = Math.max(0, (this.vx * dx + this.vy * dy) / d2);
-          this.vx -= dx * outward;
-          this.vy -= dy * outward;
-          corrected = true;
-        }
-        if (!corrected) break;
+      // A short elastic catch spreads the force of a suddenly taut string
+      // over several ticks. Tension only pulls, never pushes the hook.
+      for (const rope of this.attachedRopes) {
+        const pin = rope.points[0];
+        const dx = this.x - pin.x;
+        const dy = this.y - this.radius * 0.35 - pin.y;
+        const d = Math.hypot(dx, dy);
+        const extension = d - rope.length;
+        if (extension <= 0) continue;
+        const outward = (this.vx * dx + this.vy * dy) / d;
+        // Implicit spring step. No stored impulse is applied on release.
+        const pull = ROPE_STIFFNESS * extension + ROPE_DAMPING_RATE * outward;
+        const impulse = Math.max(0, pull * dt /
+          (1 + dt * (ROPE_DAMPING_RATE + ROPE_STIFFNESS * dt)));
+        this.vx -= dx / d * impulse;
+        this.vy -= dy / d * impulse;
+        this.x -= dx / d * impulse * dt;
+        this.y -= dy / d * impulse * dt;
       }
       this.spin += (this.vx / this.radius - this.spin) * Math.min(1, 8 * dt);
       this.stepRotation(dt);
@@ -427,15 +429,38 @@ const Physics = (() => {
     }
   }
 
+  // Keep the authored rope lengths. Release from a real turning point,
+  // with zero launch velocity. Gravity alone supplies the opening swing.
   function startSwing(world, level) {
     const { candy, w } = world;
     const aim = level.omNom.x - level.candy.x;
     const dir = Math.sign(aim) || (level.id % 2 === 0 ? 1 : -1);
     const sideShot = Math.abs(aim) > 0.2 && candy.attachedRopes.length === 1;
-    // Speeds are fractions of board width per second. Off-centre single
-    // ropes need enough swing to reach a receiver behind an obstacle.
-    const speed = level.swing ?? (sideShot ? 0.39 : 0.065);
-    candy.vx = dir * w * speed;
+    const offset = level.startOffset ?? -dir * (sideShot ? 0.16 : 0.068);
+    if (!candy.attachedRopes.length) return;
+
+    // The hook must lie inside every anchor's reach, including low
+    // side anchors. Reduce the displacement on narrower aspect ratios.
+    for (let shift = offset * w; Math.abs(shift) > 0.5; shift *= 0.85) {
+      const x = candy.x + shift;
+      let top = candy.radius, bottom = world.h - 2 * candy.radius;
+      for (const rope of candy.attachedRopes) {
+        const pin = rope.points[0];
+        const dx = x - pin.x;
+        const reachSq = rope.length * rope.length - dx * dx;
+        if (reachSq < 0) {
+          bottom = -1;
+          break;
+        }
+        const reach = Math.sqrt(reachSq);
+        top = Math.max(top, pin.y - reach);
+        bottom = Math.min(bottom, pin.y + reach);
+      }
+      if (top > bottom || x < candy.radius || x > w - candy.radius) continue;
+      candy.x = x;
+      candy.y = bottom + candy.radius * 0.35;
+      break;
+    }
     shapeRopes(candy, true);
   }
 
@@ -1185,6 +1210,7 @@ const Physics = (() => {
     processCut,
     processCutPath,
     popBubble,
+    GRAVITY,
     CANDY_RADIUS_NORM
   };
 })();

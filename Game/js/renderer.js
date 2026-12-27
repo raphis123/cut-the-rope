@@ -77,6 +77,7 @@ const Renderer = (() => {
   let ctx = null;
   let width = 0;
   let height = 0;
+  let board = { x: 0, y: 0, w: 0, h: 0, scale: 1 };
   let dpr = 1;
   let cloudOffset = 0;
   let bgCache = null;
@@ -307,21 +308,30 @@ const Renderer = (() => {
   }
 
   function resize(canvas, w, h, viewport) {
-    const scale = viewport ? Math.min(viewport.width / w, viewport.height / h) : 1;
-    const displayWidth = w * scale;
-    const displayHeight = h * scale;
-    width = w;
-    height = h;
+    // Cover the entire canvas with scenery. Only the playable board is fitted.
+    width = viewport?.width ?? w;
+    height = viewport?.height ?? h;
+    if (!width || !height || !w || !h) return;
+    const scale = Math.min(width / w, height / h);
+    board = {
+      w, h, scale,
+      x: (width - w * scale) / 2,
+      // Put the receiver on the same baseline as the full-height stages.
+      y: (height - h * scale) * (viewport?.baseline ?? 0.5)
+    };
     dpr = getDpr();
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    canvas.style.width = displayWidth + 'px';
-    canvas.style.height = displayHeight + 'px';
-    canvas.style.margin = viewport
-      ? ((viewport.height - displayHeight) / 2) + 'px auto 0'
-      : '';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     invalidateBgCache();
+  }
+
+  function getBoardRect() {
+    const rect = ctx.canvas.getBoundingClientRect();
+    const sx = rect.width / width;
+    const sy = rect.height / height;
+    return new DOMRect(rect.left + board.x * sx, rect.top + board.y * sy,
+      board.w * board.scale * sx, board.h * board.scale * sy);
   }
 
   function setAsset(name, img) {
@@ -2141,25 +2151,33 @@ const Renderer = (() => {
   }
 
   function drawSwipeGuide(world) {
-    const elapsed = world.time - 0.42;
-    if (!world.guide || !assets.swipeHand || elapsed < 0 || elapsed >= 1.4) return;
+    if (!world.guide || !assets.swipeHand || world.time < 0.42) return;
     const rope = world.ropes[0];
     if (!rope?.active || !rope.attachedToCandy) return;
 
-    // On level 2, swipe outwards from the gap so the right rope stays intact.
+    // Cross the first rope just after the opposite turning point. Shorter
+    // screens have shorter pendulums, so a fixed delay would miss the cue.
     const twoRopes = world.levelIndex === 1;
+    const duration = 0.82;
+    const start = twoRopes ? 0.56
+      : 0.55 * 2 * Math.PI * Math.sqrt(rope.length / Physics.GRAVITY) - duration / 2;
+    const fadeOut = start + duration + 0.44;
+    if (world.time >= fadeOut) return;
+    const t = Math.max(0, Math.min(1, (world.time - start) / duration));
+    const progress = t * t * (3 - 2 * t);
+
+    // On level 2, swipe outwards from the gap so the right rope stays intact.
     const size = Math.min(world.w, world.h) * 0.26;
     const handWidth = size * assets.swipeHand.naturalWidth / assets.swipeHand.naturalHeight;
-    const point = rope.points[Math.floor(rope.points.length * (twoRopes ? 0.22 : 0.29))];
+    const point = rope.points[Math.floor(rope.points.length * 0.21)];
     const startX = twoRopes
-      ? point.x + Math.min(size * 0.32, (world.anchors[1].x - point.x) * 0.45)
+      ? point.x + (world.anchors[1].x - point.x) * 0.32
       : point.x - size * 0.68;
-    const endX = point.x + size * (twoRopes ? -0.82 : 0.68);
-    const t = Math.max(0, Math.min(1, (elapsed - 0.14) / 0.82));
-    const handX = startX + (endX - startX) * t * t * (3 - 2 * t);
+    const endX = point.x + size * (twoRopes ? -0.72 : 0.68);
+    const handX = startX + (endX - startX) * progress;
 
     ctx.save();
-    ctx.globalAlpha = Math.min(1, elapsed * 8, (1.4 - elapsed) * 5);
+    ctx.globalAlpha = Math.min(1, (world.time - 0.42) * 8, (fadeOut - world.time) * 5);
     ctx.lineCap = 'round';
     ctx.setLineDash([1, size * 0.1]);
     ctx.lineWidth = Math.max(3, size * 0.045);
@@ -2170,13 +2188,18 @@ const Renderer = (() => {
     ctx.moveTo(startX, point.y);
     ctx.lineTo(handX, point.y);
     ctx.stroke();
-    // The fingertip sits 53 px across the 128 px sprite.
-    ctx.drawImage(assets.swipeHand, handX - handWidth * (53 / 128), point.y, handWidth, size);
+    // Pivot at the fingertip and angle the wrist away from the second rope.
+    ctx.translate(handX, point.y);
+    if (twoRopes) ctx.rotate(0.62 * (1 - progress));
+    ctx.drawImage(assets.swipeHand, -handWidth * (53 / 128), 0, handWidth, size);
     ctx.restore();
   }
 
   function drawWorld(world, cutPoints) {
     drawIngameBackground(world);
+    ctx.save();
+    ctx.translate(board.x, board.y);
+    ctx.scale(board.scale, board.scale);
 
     world.anchors.forEach(a => drawAnchor(a.x, a.y));
     (world.winds || []).forEach(w => drawWindZone(w, world.time || 0));
@@ -2209,14 +2232,15 @@ const Renderer = (() => {
     // 🧵 줄 (캐릭터 위에)
     world.ropes.forEach((rope) => drawRope(rope, world.time || 0));
     
-    // 🍬 사탕 (캐릭터와 줄보다 위에, 먹힌 사탕은 그리지 않음)
-    drawCandy(world.candy, world.time || 0);
-
     drawSwipeGuide(world);
+
+    // Keep the candy visible even when the glove passes over it on short screens.
+    drawCandy(world.candy, world.time || 0);
 
     if (cutPoints && cutPoints.length > 1) {
       drawCutLine(cutPoints, 0.85);
     }
+    ctx.restore();
   }
 
   function roundRect(c, x, y, w, h, r) {
@@ -2238,7 +2262,8 @@ const Renderer = (() => {
     resize,
     setAsset,
     drawWorld,
-    get width() { return width; },
-    get height() { return height; }
+    getBoardRect,
+    get width() { return board.w; },
+    get height() { return board.h; }
   };
 })();

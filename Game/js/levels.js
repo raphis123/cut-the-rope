@@ -6,9 +6,11 @@
  * - Platforms must not permanently block the gate above Om Nom.
  * - Obstacles must not overlap each other.
  */
+// startOffset is the signed opening displacement as a fraction of board width.
 const BASE_LEVELS = [
   {
     id: 1,
+    startOffset: 0.066,
     name: 'Getting Started',
     candy: { x: 0.5, y: 0.28 },
     omNom: { x: 0.5, y: 0.88 },
@@ -20,14 +22,14 @@ const BASE_LEVELS = [
   },
   {
     id: 2,
+    startOffset: -0.055,
     name: 'Two Ropes',
-    swing: 0.035,
     candy: { x: 0.35, y: 0.24 },
     omNom: { x: 0.65, y: 0.88 },
     anchors: [{ x: 0.35, y: 0.04 }, { x: 0.55, y: 0.06 }],
     ropes: [
-      { anchorIndex: 0, segments: 12 },
-      { anchorIndex: 1, segments: 10, attachToCandy: true }
+      { anchorIndex: 0, segments: 12, slack: 1.04 },
+      { anchorIndex: 1, segments: 10, slack: 1.18, attachToCandy: true }
     ],
     stars: [
       { x: 0.44, y: 0.26 },
@@ -38,6 +40,7 @@ const BASE_LEVELS = [
   },
   {
     id: 3,
+    startOffset: -0.07,
     name: 'Stars',
     candy: { x: 0.5, y: 0.22 },
     omNom: { x: 0.5, y: 0.88 },
@@ -53,6 +56,7 @@ const BASE_LEVELS = [
   },
   {
     id: 4,
+    startOffset: -0.14,
     name: 'Obstacle',
     candy: { x: 0.35, y: 0.24 },
     omNom: { x: 0.65, y: 0.88 },
@@ -69,6 +73,7 @@ const BASE_LEVELS = [
   },
   {
     id: 5,
+    startOffset: 0.06,
     name: 'Challenge',
     candy: { x: 0.5, y: 0.22 },
     omNom: { x: 0.5, y: 0.88 },
@@ -78,8 +83,8 @@ const BASE_LEVELS = [
       { x: 0.7, y: 0.04 }
     ],
     ropes: [
-      { anchorIndex: 0, segments: 8, slack: 1.26, attachToCandy: true },
-      { anchorIndex: 1, segments: 12, slack: 1.26 },
+      { anchorIndex: 0, segments: 8, slack: 1.22, attachToCandy: true },
+      { anchorIndex: 1, segments: 12, slack: 1.12 },
       { anchorIndex: 2, segments: 8, slack: 1.26, attachToCandy: true }
     ],
     stars: [
@@ -94,6 +99,7 @@ const BASE_LEVELS = [
   },
   {
     id: 6,
+    startOffset: -0.14,
     name: 'Ice Slide',
     candy: { x: 0.35, y: 0.24 },
     omNom: { x: 0.65, y: 0.88 },
@@ -111,6 +117,7 @@ const BASE_LEVELS = [
   },
   {
     id: 7,
+    startOffset: 0.13,
     name: 'Bubble',
     candy: { x: 0.5, y: 0.24 },
     omNom: { x: 0.5, y: 0.88 },
@@ -126,6 +133,7 @@ const BASE_LEVELS = [
   },
   {
     id: 8,
+    startOffset: -0.06,
     name: 'Bounce Pad',
     candy: { x: 0.5, y: 0.22 },
     omNom: { x: 0.5, y: 0.88 },
@@ -135,9 +143,9 @@ const BASE_LEVELS = [
       { x: 0.75, y: 0.04 }
     ],
     ropes: [
-      { anchorIndex: 0, segments: 8, slack: 1.24, attachToCandy: true },
-      { anchorIndex: 1, segments: 12, slack: 1.18 },
-      { anchorIndex: 2, segments: 8, slack: 1.20, attachToCandy: true }
+      { anchorIndex: 0, segments: 8, slack: 1.22, attachToCandy: true },
+      { anchorIndex: 1, segments: 12, slack: 1.12 },
+      { anchorIndex: 2, segments: 8, slack: 1.16, attachToCandy: true }
     ],
     stars: [
       { x: 0.42, y: 0.28 },
@@ -151,6 +159,7 @@ const BASE_LEVELS = [
   },
   {
     id: 9,
+    startOffset: -0.14,
     name: 'Spike Trap',
     candy: { x: 0.35, y: 0.24 },
     omNom: { x: 0.65, y: 0.88 },
@@ -169,6 +178,7 @@ const BASE_LEVELS = [
   },
   {
     id: 10,
+    startOffset: 0.09,
     name: 'World 1 Boss',
     candy: { x: 0.5, y: 0.18 },
     omNom: { x: 0.5, y: 0.88 },
@@ -177,8 +187,8 @@ const BASE_LEVELS = [
       { x: 0.8, y: 0.03 }
     ],
     ropes: [
-      { anchorIndex: 0, segments: 10, slack: 1.32, attachToCandy: true },
-      { anchorIndex: 1, segments: 10, slack: 1.39, attachToCandy: true }
+      { anchorIndex: 0, segments: 10, slack: 1.28, attachToCandy: true },
+      { anchorIndex: 1, segments: 10, slack: 1.30, attachToCandy: true }
     ],
     stars: [
       { x: 0.42, y: 0.26 },
@@ -1849,7 +1859,7 @@ function mainStage(id, name, candy, receiver, anchors, stars, options = {}) {
     id,
     name,
     fixedBoard: true,
-    swing: options.swing,
+    startOffset: options.startOffset,
     candy: point(candy),
     omNom: point(receiver),
     anchors: anchors.map(point),
@@ -1867,77 +1877,77 @@ function mainStage(id, name, candy, receiver, anchors, stars, options = {}) {
 
 const MAIN_STAGES_11_TO_20 = [
   mainStage(11, 'First Rebound',
-    [0.25, 0.29], [0.82, 0.62],
-    [[0.25, 0.08]], [[0.235, 0.44], [0.37, 0.572], [0.605, 0.551]], {
-      swing: 0.064,
+    [0.25, 0.29], [0.82, 0.88],
+    [[0.25, 0.08]], [[0.21, 0.454], [0.39, 0.53], [0.714, 0.682]], {
+      startOffset: 0.083,
       slack: [1.08],
-      obstacles: [{ x: 0.28, y: 0.69, w: 0.33, h: 0.033, type: 'bounce', angle: 0.32 }],
+      obstacles: [{ x: 0.28, y: 0.69, w: 0.33, h: 0.033, type: 'bounce', angle: 0.178 }],
     }),
   mainStage(12, 'Choose the Left Rope',
-    [0.55, 0.3], [0.22, 0.675],
-    [[0.36, 0.09], [0.83, 0.235]], [[0.372, 0.343], [0.195, 0.33], [0.205, 0.495]], {
-      swing: 0.038,
+    [0.55, 0.3], [0.22, 0.88],
+    [[0.36, 0.09], [0.83, 0.235]], [[0.362, 0.343], [0.197, 0.327], [0.214, 0.63]], {
+      startOffset: 0.091,
       slack: [1.07, 1.04],
     }),
   mainStage(13, 'A Ride on the Breeze',
-    [0.26, 0.28], [0.44, 0.76],
-    [[0.26, 0.08]], [[0.25, 0.4], [0.261, 0.534], [0.337, 0.663]], {
-      swing: 0.082,
+    [0.26, 0.28], [0.44, 0.88],
+    [[0.26, 0.08]], [[0.281, 0.416], [0.306, 0.594], [0.399, 0.756]], {
+      startOffset: -0.083,
       slack: [1.09],
-      winds: [windZone(0.4, 0.58, 0.51, 0.28, 1, 1220)],
+      winds: [windZone(0.4, 0.58, 0.51, 0.28, 1, 900)],
     }),
   mainStage(14, 'Against the Breeze',
-    [0.72, 0.29], [0.18, 0.6],
-    [[0.73, 0.08]], [[0.753, 0.467], [0.61, 0.597], [0.39, 0.554]], {
-      swing: 0.06,
+    [0.72, 0.29], [0.18, 0.88],
+    [[0.73, 0.08]], [[0.772, 0.484], [0.59, 0.532], [0.312, 0.68]], {
+      startOffset: -0.084,
       slack: [1.09],
-      obstacles: [{ x: 0.72, y: 0.73, w: 0.36, h: 0.033, type: 'bounce', angle: -0.27 }],
-      winds: [windZone(0.45, 0.54, 0.47, 0.24, -1, 530)],
+      obstacles: [{ x: 0.72, y: 0.73, w: 0.36, h: 0.033, type: 'bounce', angle: -0.15 }],
+      winds: [windZone(0.39, 0.68, 0.32, 0.19, -1, 310)],
     }),
   mainStage(15, 'Lift and Drop',
-    [0.36, 0.27], [0.5, 0.78],
-    [[0.36, 0.09]], [[0.35, 0.385], [0.427, 0.455], [0.503, 0.66]], {
-      swing: 0.052,
+    [0.36, 0.27], [0.5, 0.88],
+    [[0.36, 0.09]], [[0.318, 0.411], [0.444, 0.453], [0.512, 0.696]], {
+      startOffset: 0.079,
       slack: [1.08],
-      bubbles: [bubbleAt(0.35, 0.64, 0.105, 0.12)],
+      bubbles: [bubbleAt(0.35, 0.64, 0.105, 0.11)],
     }),
   mainStage(16, 'Bounce to the Bubble',
-    [0.25, 0.28], [0.83, 0.72],
-    [[0.25, 0.08]], [[0.24, 0.45], [0.397, 0.59], [0.78, 0.507]], {
-      swing: 0.046,
+    [0.25, 0.28], [0.83, 0.88],
+    [[0.25, 0.08]], [[0.219, 0.44], [0.39, 0.583], [0.814, 0.689]], {
+      startOffset: 0.085,
       slack: [1.08],
-      obstacles: [{ x: 0.26, y: 0.71, w: 0.36, h: 0.033, type: 'bounce', angle: 0.34 }],
+      obstacles: [{ x: 0.26, y: 0.71, w: 0.36, h: 0.033, type: 'bounce', angle: 0.318 }],
       bubbles: [bubbleAt(0.55, 0.54, 0.115)],
     }),
   mainStage(17, 'Open the Right Route',
-    [0.32, 0.26], [0.825, 0.775],
-    [[0.105, 0.23], [0.315, 0.075], [0.47, 0.135]], [[0.45, 0.345], [0.61, 0.33], [0.67, 0.566]], {
-      swing: 0.04,
+    [0.32, 0.26], [0.825, 0.88],
+    [[0.105, 0.23], [0.315, 0.075], [0.47, 0.135]], [[0.45, 0.345], [0.59, 0.332], [0.695, 0.672]], {
+      startOffset: -0.084,
       slack: [1.18, 1.03, 1.24],
-      winds: [windZone(0.605, 0.575, 0.5, 0.26, 1, 980)],
+      winds: [windZone(0.605, 0.575, 0.5, 0.26, 1, 860)],
     }),
   mainStage(18, 'Pop into the Breeze',
-    [0.28, 0.28], [0.73, 0.65],
-    [[0.28, 0.08]], [[0.255, 0.4], [0.475, 0.484], [0.562, 0.534]], {
-      swing: 0.05,
+    [0.28, 0.28], [0.73, 0.88],
+    [[0.28, 0.08]], [[0.255, 0.4], [0.475, 0.484], [0.633, 0.682]], {
+      startOffset: 0.085,
       slack: [1.06],
-      winds: [windZone(0.44, 0.5, 0.58, 0.25, 1, 690)],
+      winds: [windZone(0.44, 0.5, 0.58, 0.25, 1, 490)],
       bubbles: [bubbleAt(0.28, 0.65, 0.115)],
     }),
   mainStage(19, 'Four Lines, One Rebound',
-    [0.355, 0.235], [0.85, 0.53],
-    [[0.12, 0.135], [0.155, 0.36], [0.345, 0.07], [0.59, 0.125]], [[0.41, 0.31], [0.55, 0.335], [0.656, 0.445]], {
-      swing: 0.04,
+    [0.355, 0.235], [0.2, 0.88],
+    [[0.12, 0.135], [0.155, 0.36], [0.345, 0.07], [0.59, 0.125]], [[0.414, 0.311], [0.62, 0.383], [0.394, 0.61]], {
+      startOffset: 0.075,
       slack: [1.4, 1.27, 1.025, 1.19],
-      obstacles: [{ x: 0.62, y: 0.64, w: 0.4, h: 0.033, type: 'bounce', angle: 0.17 }],
+      obstacles: [{ x: 0.62, y: 0.64, w: 0.4, h: 0.033, type: 'bounce', angle: -0.18 }],
     }),
   mainStage(20, 'One Continuous Relay',
-    [0.438, 0.26], [0.84, 0.68],
-    [[0.78, 0.215], [0.34, 0.08]], [[0.264, 0.295], [0.596, 0.43], [0.71, 0.54]], {
-      swing: 0.038,
+    [0.438, 0.26], [0.84, 0.88],
+    [[0.78, 0.215], [0.34, 0.08]], [[0.264, 0.295], [0.596, 0.43], [0.735, 0.658]], {
+      startOffset: 0.08,
       slack: [1.018, 1.072],
       obstacles: [{ x: 0.3, y: 0.76, w: 0.37, h: 0.033, type: 'bounce', angle: 0.195 }],
-      winds: [windZone(0.63, 0.38, 0.49, 0.19, 1, 990)],
+      winds: [windZone(0.73, 0.38, 0.395, 0.19, 1, 635)],
       bubbles: [bubbleAt(0.465, 0.555, 0.12)],
     }),
 ];

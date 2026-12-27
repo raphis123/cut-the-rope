@@ -67,7 +67,7 @@
       return;
     }
 
-    const canvasRect = canvas.getBoundingClientRect();
+    const canvasRect = Renderer.getBoardRect();
     const targetRect = targetSlot.getBoundingClientRect();
     const startCenterX = canvasRect.left + (worldX / Renderer.width) * canvasRect.width;
     const startCenterY = canvasRect.top + (worldY / Renderer.height) * canvasRect.height;
@@ -93,6 +93,8 @@
     const startAt = performance.now();
 
     function tick(now) {
+      // A restart removes the flight. Its callback must not award a new HUD slot.
+      if (!flyer.isConnected) return;
       const rawT = Math.min(1, (now - startAt) / durationMs);
       const easeT = 1 - Math.pow(1 - rawT, 3);
       const invT = 1 - easeT;
@@ -129,7 +131,7 @@
   }
 
   function getCanvasPoint(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
+    const rect = Renderer.getBoardRect();
     return {
       x: (clientX - rect.left) * (Renderer.width / rect.width),
       y: (clientY - rect.top) * (Renderer.height / rect.height)
@@ -203,6 +205,11 @@
     }
   }
 
+  function getViewport(level) {
+    const wrap = canvas.parentElement;
+    return { width: wrap.clientWidth, height: wrap.clientHeight, baseline: level.omNom.y };
+  }
+
   function loadLevel(index) {
     if (index < 0 || index >= LEVELS.length) return;
     clearPendingOverlays();
@@ -210,9 +217,10 @@
     currentLevel = index;
     levelNumEl.textContent = LEVELS[index].id;
 
-    const wrap = canvas.parentElement;
     const level = LEVELS[index];
-    const viewport = { width: wrap.clientWidth, height: wrap.clientHeight };
+    // The star slots determine HUD height, so lay them out before measuring.
+    updateStarsHUD(0, level.stars.length);
+    const viewport = getViewport(level);
     const w = level.fixedBoard ? 390 : viewport.width;
     const h = level.fixedBoard ? 690 : viewport.height;
     Renderer.resize(canvas, w, h, level.fixedBoard ? viewport : null);
@@ -232,15 +240,12 @@
     winCelebrating = false;
     loseCelebrating = false;
     gameState = 'playing';
-    updateStarsHUD(0);
-
     hideAllGameOverlays();
     updateHudButtons();
     ensureGameRunning();
   }
 
-  function updateStarsHUD(count) {
-    const total = world ? world.stars.length : 3;
+  function updateStarsHUD(count, total) {
     starsDisplay.innerHTML = '';
     for (let i = 0; i < total; i++) {
       const slot = document.createElement('span');
@@ -556,11 +561,14 @@
   canvas.addEventListener('touchcancel', endCut);
 
   function handleResize() {
-    if (world && gameState === 'playing') {
+    if (!world) return;
+    if (!world.fixedBoard && gameState === 'playing') {
       loadLevel(currentLevel);
     } else {
-      const wrap = canvas.parentElement;
-      Renderer.resize(canvas, wrap.clientWidth, wrap.clientHeight);
+      // Keep a fixed board or a paused game in place through rotation.
+      endCut();
+      Renderer.resize(canvas, world.w, world.h, getViewport(LEVELS[currentLevel]));
+      Renderer.drawWorld(world, null);
     }
   }
 
