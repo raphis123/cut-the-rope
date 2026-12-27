@@ -67,6 +67,8 @@ const Physics = (() => {
   const ROPE_DAMPING_RATE = 26;
   const ROPE_SLACK = 1.2;
   const CANDY_RADIUS_NORM = 0.035;
+  const PAD_RESTITUTION = 0.72;
+  const PAD_TANGENT_GAIN = 1.04;
   const OBSTACLE_ROLL_DRAG = 0.09;
   const OBSTACLE_ICE_DRAG = 0.012;
   const OBSTACLE_STONE_DRAG = 0.16;
@@ -261,6 +263,8 @@ const Physics = (() => {
     }
 
     updateFalling(dt, gravity, w, h) {
+      this.prevX = this.x;
+      this.prevY = this.y;
       if (this.inBubble) {
         this.vy += (BUBBLE_RISE_SPEED - this.vy) * Math.min(1, 2.2 * dt);
         this.vx *= 0.97;
@@ -351,7 +355,9 @@ const Physics = (() => {
   function updateMovingObstacles(obstacles, time) {
     obstacles.forEach((obs) => {
       if (!obs.move) return;
+      const prevX = obs.x;
       obs.x = obs.baseX + Math.sin(time * obs.move.speed + obs.move.phase) * obs.move.range;
+      obs.stepX = obs.x - prevX;
     });
   }
 
@@ -674,9 +680,109 @@ const Physics = (() => {
     });
   }
 
-  function resolveCandyObstacle(candy, obstacle) {
+  // Sweep the center against a pad expanded by the candy radius. The
+  // straight faces meet quarter circles at the four corners.
+  function padContact(x, y, dx, dy, w, h, r) {
+    if (Math.max(x, x + dx) < -r || Math.min(x, x + dx) > w + r ||
+        Math.max(y, y + dy) < -r || Math.min(y, y + dy) > h + r) return null;
+
+    // Project the end of the step back onto the first contact plane.
+    // Keep the tangential travel so clean hits follow the original arc.
+    function contact(nx, ny) {
+      const px = nx > 0 ? w : 0;
+      const py = ny > 0 ? h : 0;
+      const clearance = (x + dx - px) * nx + (y + dy - py) * ny;
+      return { nx, ny, push: Math.max(0, r - clearance) };
+    }
+
+    // Recover from an overlap without reversing a candy already leaving.
+    const ox = x - Math.max(0, Math.min(x, w));
+    const oy = y - Math.max(0, Math.min(y, h));
+    const d = Math.hypot(ox, oy);
+    if (d < r) {
+      if (d > 1e-7) return contact(ox / d, oy / d);
+      const edge = Math.min(x, w - x, y, h - y);
+      if (edge === y) return contact(0, -1);
+      if (edge === h - y) return contact(0, 1);
+      return contact(edge === x ? -1 : 1, 0);
+    }
+
+    if (dy) {
+      const t = ((dy > 0 ? -r : h + r) - y) / dy;
+      const hitX = x + dx * t;
+      if (t >= 0 && t <= 1 && hitX >= 0 && hitX <= w)
+        return contact(0, -Math.sign(dy));
+    }
+    if (dx) {
+      const t = ((dx > 0 ? -r : w + r) - x) / dx;
+      const hitY = y + dy * t;
+      if (t >= 0 && t <= 1 && hitY >= 0 && hitY <= h)
+        return contact(-Math.sign(dx), 0);
+    }
+
+    const travelSq = dx * dx + dy * dy;
+    if (!travelSq) return null;
+    for (const cx of [0, w]) {
+      for (const cy of [0, h]) {
+        const px = x - cx, py = y - cy;
+        const dot = px * dx + py * dy;
+        const disc = dot * dot - travelSq * (px * px + py * py - r * r);
+        if (dot >= 0 || disc <= 0) continue;
+        const t = (-dot - Math.sqrt(disc)) / travelSq;
+        if (t < 0 || t > 1) continue;
+        const nx = (px + t * dx) / r, ny = (py + t * dy) / r;
+        if ((cx ? nx < 0 : nx > 0) || (cy ? ny < 0 : ny > 0)) continue;
+        return contact(nx, ny);
+      }
+    }
+    return null;
+  }
+
+  function resolveCushion(candy, pad, dt) {
+    const cos = Math.cos(pad.angle || 0), sin = Math.sin(pad.angle || 0);
+    const shift = pad.stepX || 0;
+    const x = candy.prevX + shift - (pad.x + pad.w / 2);
+    const y = candy.prevY - (pad.y + pad.h / 2);
+    const dx = candy.x - candy.prevX - shift, dy = candy.y - candy.prevY;
+    const hit = padContact(
+      x * cos + y * sin + pad.w / 2, y * cos - x * sin + pad.h / 2,
+      dx * cos + dy * sin, dy * cos - dx * sin, pad.w, pad.h, candy.radius
+    );
+    if (!hit) return;
+    const nx = hit.nx * cos - hit.ny * sin, ny = hit.nx * sin + hit.ny * cos;
+    candy.x += nx * hit.push;
+    candy.y += ny * hit.push;
+
+    const padSpeed = dt > 0 ? shift / dt : 0;
+    const vx = candy.vx - padSpeed, vy = candy.vy;
+    const incoming = -(vx * nx + vy * ny);
+    if (incoming <= 0) return;
+
+    // Keep the original face response, but let a corner redirect the
+    // rebound along the actual contact normal. Even a soft landing hops.
+    const top = hit.ny === -1;
+    const minHop = Math.sqrt(2 * GRAVITY * candy.radius);
+    const rebound = Math.max(incoming * PAD_RESTITUTION, minHop);
+    let tangent = (vy * nx - vx * ny) * (top ? PAD_TANGENT_GAIN : 1);
+    const drift = minHop * 0.35;
+    if (top && rebound === minHop && Math.abs(tangent) < drift) {
+      // Let weak landings drift downhill or toward the nearer end on
+      // flat pads to avoid repeating a small hop in the same place.
+      const side = x * cos + y * sin;
+      tangent = Math.sign(sin || side || tangent || 1) * drift;
+    }
+    candy.vx = padSpeed + nx * rebound - ny * tangent;
+    candy.vy = ny * rebound + nx * tangent;
+    candy.syncSpinFromMotion();
+  }
+
+  function resolveCandyObstacle(candy, obstacle, dt) {
+    if (obstacle.type === 'bounce' && candy.falling) {
+      resolveCushion(candy, obstacle, dt);
+      return;
+    }
     if (!obstacle.angle) {
-      resolveCircleRect(candy, obstacle, obstacle.type);
+      resolveCircleRect(candy, obstacle);
       return;
     }
     const cx = obstacle.x + obstacle.w / 2;
@@ -698,7 +804,7 @@ const Physics = (() => {
       candy.vy = vy;
       return;
     }
-    resolveCircleRect(candy, obstacle, obstacle.type);
+    resolveCircleRect(candy, obstacle);
     const localX = candy.x - cx;
     const localY = candy.y - cy;
     const localVX = candy.vx;
@@ -710,7 +816,7 @@ const Physics = (() => {
     if (candy.vx !== vx || candy.vy !== vy) candy.syncSpinFromMotion();
   }
 
-  function resolveCircleRect(circle, rect, obsType) {
+  function resolveCircleRect(circle, rect) {
     const r = circle.radius;
     const supportLeft = rect.x + r;
     const supportRight = rect.x + rect.w - r;
@@ -721,12 +827,6 @@ const Physics = (() => {
       const bottom = circle.y + r;
       if (bottom > topY && bottom < topY + r * 1.5) {
         circle.y = topY - r;
-        if (obsType === 'bounce') {
-          circle.vy = -Math.abs(circle.vy) * 0.72;
-          circle.vx *= 1.04;
-          circle.syncSpinFromMotion();
-          return;
-        }
         if (circle.vy > 45) {
           circle.vy *= 0.52;
           circle.vx *= 0.96;
@@ -755,12 +855,7 @@ const Physics = (() => {
     const hitTop = Math.abs(closestY - topY) < 1 && dy <= 0;
     if (hitTop && onTopFace) {
       circle.y = topY - r;
-      if (obsType === 'bounce' && circle.vy > 0) {
-        circle.vy = -Math.abs(circle.vy) * 0.72;
-        circle.vx *= 1.04;
-      } else if (circle.vy > 0) {
-        circle.vy = 0;
-      }
+      if (circle.vy > 0) circle.vy = 0;
     } else if (hitTop) {
       circle.vy *= 0.15;
     } else if (circle.y + r > topY + 4) {
@@ -780,7 +875,7 @@ const Physics = (() => {
     let rolling = false;
 
     for (const obs of obstacles) {
-      if (obs.angle) continue;
+      if (obs.angle || obs.type === 'bounce') continue;
       const supportLeft = obs.x + r;
       const supportRight = obs.x + obs.w - r;
       const topY = obs.y;
@@ -976,7 +1071,7 @@ const Physics = (() => {
 
     if (!attached && reason === 'fall') {
       candy.updateFalling(dt, gravity, w, h);
-      obstacles.forEach((obs) => resolveCandyObstacle(candy, obs));
+      obstacles.forEach((obs) => resolveCandyObstacle(candy, obs, dt));
       updateCandySurfaceRoll(candy, obstacles, h, dt);
       candy.loseX = candy.x;
       candy.loseY = candy.y;
@@ -1107,7 +1202,7 @@ const Physics = (() => {
       popBubble(candy);
     }
 
-    obstacles.forEach((obs) => resolveCandyObstacle(candy, obs));
+    obstacles.forEach((obs) => resolveCandyObstacle(candy, obs, dt));
 
     ropes.forEach((rope) => {
       if (!rope.active || rope.attachedToCandy) return;
