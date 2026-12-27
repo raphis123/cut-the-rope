@@ -597,7 +597,7 @@ const Physics = (() => {
       );
       const hook = getCandyHook(candy);
       const { points, segLen } = buildRopePoints(
-        anchor.x, anchor.y, hook.x, hook.y, segments, ROPE_SLACK, minDim
+        anchor.x, anchor.y, hook.x, hook.y, segments, ropeDef.slack ?? ROPE_SLACK, minDim
       );
       points[0].pinned = true;
       points[0].x = anchor.x;
@@ -634,7 +634,9 @@ const Physics = (() => {
           speed: o.move.speed || 1.2,
           phase: o.move.phase ?? (o.x + o.y) * 10
         } : null;
-        return new Obstacle(px, py, o.w * w, o.h * h, o.type, move);
+        const obstacle = new Obstacle(px, py, o.w * w, o.h * h, o.type, move);
+        obstacle.angle = o.angle || 0;
+        return obstacle;
       }),
       winds: (level.winds || []).map((wind) => new WindZone(
         wind.x * w - (wind.w * w) / 2,
@@ -686,6 +688,42 @@ const Physics = (() => {
       candy.falling = true;
       candy.transferVerletToVelocity(1 / Math.max(dt || 0.016, 0.001));
     }
+  }
+
+  function resolveCandyObstacle(candy, obstacle) {
+    if (!obstacle.angle) {
+      resolveCircleRect(candy, obstacle, obstacle.type);
+      return;
+    }
+    const cx = obstacle.x + obstacle.w / 2;
+    const cy = obstacle.y + obstacle.h / 2;
+    const cos = Math.cos(obstacle.angle);
+    const sin = Math.sin(obstacle.angle);
+    const x = candy.x - cx;
+    const y = candy.y - cy;
+    const vx = candy.vx;
+    const vy = candy.vy;
+    candy.x = cx + x * cos + y * sin;
+    candy.y = cy - x * sin + y * cos;
+    candy.vx = vx * cos + vy * sin;
+    candy.vy = -vx * sin + vy * cos;
+    if (!circleRectOverlap(candy.x, candy.y, candy.radius, obstacle)) {
+      candy.x = x + cx;
+      candy.y = y + cy;
+      candy.vx = vx;
+      candy.vy = vy;
+      return;
+    }
+    resolveCircleRect(candy, obstacle, obstacle.type);
+    const localX = candy.x - cx;
+    const localY = candy.y - cy;
+    const localVX = candy.vx;
+    const localVY = candy.vy;
+    candy.x = cx + localX * cos - localY * sin;
+    candy.y = cy + localX * sin + localY * cos;
+    candy.vx = localVX * cos - localVY * sin;
+    candy.vy = localVX * sin + localVY * cos;
+    if (candy.vx !== vx || candy.vy !== vy) candy.syncSpinFromMotion();
   }
 
   function resolveCircleRect(circle, rect, obsType) {
@@ -758,6 +796,7 @@ const Physics = (() => {
     let rolling = false;
 
     for (const obs of obstacles) {
+      if (obs.angle) continue;
       const supportLeft = obs.x + r;
       const supportRight = obs.x + obs.w - r;
       const topY = obs.y;
@@ -953,7 +992,7 @@ const Physics = (() => {
 
     if (!attached && reason === 'fall') {
       candy.updateFalling(dt, gravity, w, h);
-      obstacles.forEach((obs) => resolveCircleRect(candy, obs, obs.type));
+      obstacles.forEach((obs) => resolveCandyObstacle(candy, obs));
       updateCandySurfaceRoll(candy, obstacles, h, dt);
       candy.loseX = candy.x;
       candy.loseY = candy.y;
@@ -1102,7 +1141,7 @@ const Physics = (() => {
       popBubble(candy);
     }
 
-    obstacles.forEach((obs) => resolveCircleRect(candy, obs, obs.type));
+    obstacles.forEach((obs) => resolveCandyObstacle(candy, obs));
 
     ropes.forEach((rope) => {
       if (!rope.active) return;

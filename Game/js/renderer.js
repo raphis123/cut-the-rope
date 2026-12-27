@@ -2110,12 +2110,66 @@ const Renderer = (() => {
     ctx.restore();
   }
 
+  function drawSwipeGuide(world) {
+    if (!world.guide || world.time < 0.42 || world.time > 2.25) return;
+    const rope = world.ropes.find((candidate) => candidate.active && candidate.attachedToCandy);
+    if (!rope) return;
+
+    const size = Math.min(world.w, world.h) * 0.1;
+    const point = rope.points[Math.floor(rope.points.length * 0.53)];
+    const pad = world.guide === 'cushion'
+      ? world.obstacles.find((obstacle) => obstacle.type === 'bounce')
+      : null;
+    const padCue = pad ? 0.48 : 0;
+    const elapsed = world.time - 0.42;
+    const progress = Math.max(0, Math.min(1, (elapsed - padCue) / 0.73));
+    const startX = point.x - size * 1.28;
+    const x = startX + size * 2.56 * progress;
+    const showingPad = pad && elapsed < padCue;
+    const handX = showingPad ? pad.x + pad.w / 2 : x;
+    const handY = showingPad ? pad.y - 4 : point.y;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, elapsed * 9, (padCue + 1.25 - elapsed) * 5));
+    if (!showingPad) {
+      ctx.lineCap = 'round';
+      ctx.setLineDash([1, size * 0.2]);
+      ctx.lineWidth = Math.max(3, size * 0.085);
+      ctx.strokeStyle = '#fff5c7';
+      ctx.shadowColor = '#172846';
+      ctx.shadowBlur = 4;
+      ctx.beginPath();
+      ctx.moveTo(startX, point.y);
+      ctx.lineTo(x, point.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.font = size + 'px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'center';
+    ctx.fillText('👆', handX, handY - size * 0.12);
+    ctx.restore();
+  }
+
   function drawWorld(world, cutPoints) {
     drawIngameBackground(world);
 
     world.anchors.forEach(a => drawAnchor(a.x, a.y));
     (world.winds || []).forEach(w => drawWindZone(w, world.time || 0));
-    world.obstacles.forEach(drawObstacle);
+    world.obstacles.forEach((obstacle) => {
+      if (!obstacle.angle) {
+        drawObstacle(obstacle);
+        return;
+      }
+      const x = obstacle.x + obstacle.w / 2;
+      const y = obstacle.y + obstacle.h / 2;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(obstacle.angle);
+      ctx.translate(-x, -y);
+      drawObstacle(obstacle);
+      ctx.restore();
+    });
     world.bubbles.forEach(b => drawBubbleZone(b, world.time || 0));
     
     // 별 획득 이펙트 렌더링 (별보다 뒤에)
@@ -2133,6 +2187,8 @@ const Renderer = (() => {
     
     // 🍬 사탕 (캐릭터와 줄보다 위에, 먹힌 사탕은 그리지 않음)
     drawCandy(world.candy, world.time || 0);
+
+    drawSwipeGuide(world);
 
     if (cutPoints && cutPoints.length > 1) {
       drawCutLine(cutPoints, 0.85);

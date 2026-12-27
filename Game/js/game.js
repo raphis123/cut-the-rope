@@ -202,6 +202,27 @@
     }
   }
 
+  const firstCushionLevel = LEVELS.findIndex((level) =>
+    (level.obstacles || []).some((obstacle) => obstacle.type === 'bounce'));
+  const guidesSeenThisSession = new Set();
+
+  function getLevelGuide(index) {
+    const kind = index === 0 ? 'cut' : index === firstCushionLevel ? 'cushion' : null;
+    if (!kind || guidesSeenThisSession.has(kind)) return null;
+    try {
+      if (localStorage.getItem('bitda.mainGuide.' + kind)) return null;
+    } catch {}
+    return kind;
+  }
+
+  function rememberGuide(kind) {
+    if (guidesSeenThisSession.has(kind)) return;
+    guidesSeenThisSession.add(kind);
+    try {
+      localStorage.setItem('bitda.mainGuide.' + kind, '1');
+    } catch {}
+  }
+
   function loadLevel(index) {
     if (index < 0 || index >= LEVELS.length) return;
     clearPendingOverlays();
@@ -217,6 +238,7 @@
     world = Physics.createWorld(LEVELS[index], w, h);
     // 🎭 현재 레벨 인덱스를 world에 저장 (렌더러에서 캐릭터 선택 시 사용)
     world.levelIndex = index;
+    world.guide = getLevelGuide(index);
     // 이전 레벨 이펙트 완전 제거
     world.effects = [];
     cutPoints = [];
@@ -415,6 +437,7 @@
     }
 
     if (world && shouldRunGameLoop()) {
+      if (world.guide && world.time >= 0.42) rememberGuide(world.guide);
       Renderer.drawWorld(world, isCutting ? cutPoints : null);
     }
 
@@ -425,6 +448,10 @@
 
   function startCut(x, y) {
     if (gameState !== 'playing') return;
+    if (world.guide) {
+      rememberGuide(world.guide);
+      world.guide = null;
+    }
     if (tryPopBubble(x, y)) return;
     if (window.GameSettings) {
       GameSettings.unlockAudio();

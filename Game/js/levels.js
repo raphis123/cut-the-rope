@@ -1840,13 +1840,94 @@ function generateBasicLevel(id) {
   return level;
 }
 
+// Hand-authored Main Play levels. Their placements are measured in the game
+// physics, so the procedural generator's placement corrections do not apply.
+function mainStage(id, name, candy, receiver, anchors, stars, options = {}) {
+  const point = ([x, y]) => ({ x, y });
+  return {
+    id,
+    name,
+    candy: point(candy),
+    omNom: point(receiver),
+    anchors: anchors.map(point),
+    ropes: anchors.map((_, anchorIndex) => ({
+      anchorIndex,
+      segments: 12,
+      slack: options.slack?.[anchorIndex]
+    })),
+    stars: stars.map(point),
+    obstacles: options.obstacles || [],
+    winds: options.winds || [],
+    bubbles: options.bubbles || []
+  };
+}
+
+const MAIN_STAGES_11_TO_20 = [
+  mainStage(11, 'Across the Bounce',
+    [0.28, 0.31], [0.901, 0.779],
+    [[0.23, 0.09]], [[0.305, 0.453], [0.387, 0.57], [0.807, 0.679]], {
+      obstacles: [{ x: 0.38, y: 0.7, w: 0.38, h: 0.034, type: 'bounce', angle: 0.33 }],
+    }),
+  mainStage(12, 'Pick the Pivot',
+    [0.48, 0.33], [0.909, 0.862],
+    [[0.22, 0.09], [0.69, 0.13]], [[0.449, 0.393], [0.876, 0.412], [0.903, 0.718]]),
+  mainStage(13, 'Catch the Breeze',
+    [0.25, 0.29], [0.902, 0.881],
+    [[0.24, 0.08]], [[0.287, 0.351], [0.531, 0.594], [0.705, 0.724]], {
+      winds: [windZone(0.39, 0.63, 0.54, 0.32, 1, 1600)],
+    }),
+  mainStage(14, 'Bounce into the Breeze',
+    [0.27, 0.28], [0.893, 0.862],
+    [[0.26, 0.08]], [[0.269, 0.436], [0.373, 0.537], [0.743, 0.736]], {
+      obstacles: [{ x: 0.28, y: 0.73, w: 0.36, h: 0.034, type: 'bounce', angle: 0.16 }],
+      winds: [windZone(0.55, 0.54, 0.52, 0.11, 1, 1150)],
+    }),
+  mainStage(15, 'Bubble Lift',
+    [0.29, 0.28], [0.53, 0.859],
+    [[0.3, 0.08]], [[0.34, 0.422], [0.51, 0.59], [0.525, 0.748]], {
+      bubbles: [bubbleAt(0.3, 0.65, 0.11)],
+    }),
+  mainStage(16, 'Bounce into the Bubble',
+    [0.24, 0.28], [0.869, 0.867],
+    [[0.24, 0.08]], [[0.252, 0.538], [0.795, 0.55], [0.85, 0.746]], {
+      obstacles: [{ x: 0.27, y: 0.74, w: 0.36, h: 0.034, type: 'bounce', angle: 0.38 }],
+      bubbles: [bubbleAt(0.54, 0.53, 0.11)],
+    }),
+  mainStage(17, 'Three Ropes to the Breeze',
+    [0.43, 0.29], [0.904, 0.86],
+    [[0.14, 0.08], [0.43, 0.06], [0.7, 0.1]], [[0.442, 0.323], [0.641, 0.602], [0.754, 0.717]], {
+      slack: [1.34, 1.01, 1.32],
+      winds: [windZone(0.6, 0.64, 0.56, 0.3, 1, 920)],
+    }),
+  mainStage(18, 'Pop into the Breeze',
+    [0.27, 0.28], [0.805, 0.893],
+    [[0.27, 0.08]], [[0.189, 0.418], [0.462, 0.581], [0.704, 0.768]], {
+      winds: [windZone(0.48, 0.48, 0.52, 0.17, 1, 900)],
+      bubbles: [bubbleAt(0.27, 0.66, 0.1)],
+    }),
+  mainStage(19, 'Four Ropes and a Bounce',
+    [0.45, 0.27], [0.914, 0.556],
+    [[0.12, 0.08], [0.34, 0.11], [0.56, 0.09], [0.75, 0.12]], [[0.46, 0.35], [0.711, 0.539], [0.85, 0.572]], {
+      slack: [1.32, 1.02, 1.09, 1.29],
+      obstacles: [{ x: 0.67, y: 0.64, w: 0.42, h: 0.034, type: 'bounce', angle: 0.18 }],
+    }),
+  mainStage(20, 'The Relay',
+    [0.4, 0.27], [0.91, 0.864],
+    [[0.18, 0.08], [0.32, 0.09]], [[0.351, 0.334], [0.757, 0.479], [0.871, 0.725]], {
+      obstacles: [{ x: 0.33, y: 0.76, w: 0.37, h: 0.034, type: 'bounce', angle: 0.28 }],
+      winds: [windZone(0.67, 0.38, 0.44, 0.14, 1, 900)],
+      bubbles: [bubbleAt(0.55, 0.55, 0.11)],
+    }),
+];
+
 function buildAllLevels() {
   const levels = BASE_LEVELS.map((l) => {
     const copy = JSON.parse(JSON.stringify(l));
     finalizeLevel(copy);
     return copy;
   });
-  for (let id = 11; id <= 100; id++) {
+  levels.push(...MAIN_STAGES_11_TO_20);
+  for (let id = 21; id <= 100; id++) {
     levels.push(generateLevel(id));
   }
   return levels;
