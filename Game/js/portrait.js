@@ -1,6 +1,11 @@
 // Keep the game's coordinate system aligned with the phone, including in a browser tab.
 const PortraitView = (() => {
   'use strict';
+  // The portrait host rotates the whole frame. Applying a second transform
+  // during an intermediate WebKit resize would invert the controls.
+  if (window.frameElement?.id === 'portrait-game') {
+    return {turn: 0, point: (x, y) => ({x, y}), rect: element => element.getBoundingClientRect()};
+  }
   const root = document.documentElement;
   const orientation = window.screen?.orientation;
   const phone = matchMedia('(pointer: coarse)').matches ||

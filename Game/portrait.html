@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BITDA">
+  <meta name="theme-color" content="#03182f">
+  <link rel="apple-touch-icon" sizes="180x180" href="bitda-180.png">
+  <link rel="icon" href="bitda-192.png">
+  <link rel="manifest" href="bitda.webmanifest">
+  <title>Dangle Tales · BITDA</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #03182f;
+    }
+    /* Keep one browsing context. The browser converts touches into its local
+       coordinates, including those in the Play Lab dialog's top layer. */
+    #portrait-game {
+      position: fixed;
+      border: 0;
+      left: 50%;
+      top: 50%;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      transform: translate(-50%, -50%);
+    }
+    #insets {
+      position: fixed;
+      visibility: hidden;
+      pointer-events: none;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    /* No sensor or JS resize event is needed to swap the viewport axes. */
+    @media (orientation: landscape) {
+      #portrait-game {
+        width: 100vh;
+        height: 100vw;
+        width: 100dvh;
+        height: 100dvw;
+        transform: translate(-50%, -50%) rotate(-90deg);
+      }
+      html.right #portrait-game { transform: translate(-50%, -50%) rotate(90deg); }
+      #insets {
+        padding-top: env(safe-area-inset-left, 0px);
+        padding-bottom: env(safe-area-inset-right, 0px);
+      }
+      html.right #insets {
+        padding-top: env(safe-area-inset-right, 0px);
+        padding-bottom: env(safe-area-inset-left, 0px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="insets" aria-hidden="true"></div>
+  <iframe id="portrait-game" title="Dangle Tales" allow="autoplay; fullscreen"></iframe>
+  <script>
+    (() => {
+      'use strict';
+      const frame = document.getElementById('portrait-game');
+      const insets = document.getElementById('insets');
+      const root = document.documentElement;
+      const sensor = screen.orientation;
+      const landscape = matchMedia('(orientation: landscape)');
+      const params = new URLSearchParams(location.search);
+      // On displays without a rotation sensor the other direction can be tested with ?side=right.
+      if (params.get('side') === 'right') root.classList.add('right');
+      let portraitInsets;
+      function sync() {
+        const legacy = window.orientation;
+        const angle = Math.abs(legacy) === 90 ? legacy : sensor?.angle;
+        if (angle === 90 || angle === -90 || angle === 270) {
+          root.classList.toggle('right', angle !== 90);
+        }
+        const css = getComputedStyle(insets);
+        if (!landscape.matches) portraitInsets = [css.paddingTop, css.paddingBottom];
+        const [top, bottom] = portraitInsets || [css.paddingTop, css.paddingBottom];
+        const style = frame.contentDocument?.documentElement?.style;
+        style?.setProperty('--safe-start', top);
+        style?.setProperty('--safe-end', bottom);
+      }
+      // WebKit can report the angle before or after the viewport changes.
+      let nextFrame, settled;
+      function update() {
+        sync();
+        cancelAnimationFrame(nextFrame);
+        clearTimeout(settled);
+        nextFrame = requestAnimationFrame(sync);
+        settled = setTimeout(sync, 350);
+      }
+      function requestLock() {
+        try { sensor?.lock?.('portrait-primary')?.catch(() => {}); } catch {}
+      }
+      for (const event of ['orientationchange', 'resize', 'pageshow']) {
+        window.addEventListener(event, update);
+      }
+      landscape.addEventListener?.('change', update);
+      sensor?.addEventListener?.('change', update);
+      window.visualViewport?.addEventListener('resize', update);
+      document.addEventListener('fullscreenchange', requestLock);
+      frame.addEventListener('load', () => {
+        update();
+        frame.contentDocument?.addEventListener('click', requestLock, {capture: true, once: true});
+      });
+      requestLock();
+      sync();
+      // Set the URL only once. Never reset a running board on rotation.
+      frame.src = './index.html' + location.search + location.hash;
+    })();
+  </script>
+</body>
+</html>

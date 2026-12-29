@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0; url=./Game/?v=dtPortrait1">
+  <noscript><meta http-equiv="refresh" content="0; url=./Game/?v=dtPortrait2"></noscript>
   <title>Dangle Tales</title>
   <script>
-    location.replace('./Game/?v=dtPortrait1');
+    const mobile = matchMedia('(pointer: coarse)').matches ||
+      /iPhone|iPod|iPad|Android/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 0 && /Macintosh/.test(navigator.userAgent));
+    location.replace(mobile ? './Game/portrait.html?v=dtPortrait2' : './Game/?v=dtPortrait2');
   </script>
 </head>
 <body>
