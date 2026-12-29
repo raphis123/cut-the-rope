@@ -68,7 +68,7 @@
     }
 
     const canvasRect = Renderer.getBoardRect();
-    const targetRect = targetSlot.getBoundingClientRect();
+    const targetRect = PortraitView.rect(targetSlot);
     const startCenterX = canvasRect.left + (worldX / Renderer.width) * canvasRect.width;
     const startCenterY = canvasRect.top + (worldY / Renderer.height) * canvasRect.height;
     const startSize = Math.max(18, targetRect.width * 0.85);
@@ -132,9 +132,10 @@
 
   function getCanvasPoint(clientX, clientY) {
     const rect = Renderer.getBoardRect();
+    const local = PortraitView.point(clientX, clientY);
     return {
-      x: (clientX - rect.left) * (Renderer.width / rect.width),
-      y: (clientY - rect.top) * (Renderer.height / rect.height)
+      x: (local.x - rect.left) * (Renderer.width / rect.width),
+      y: (local.y - rect.top) * (Renderer.height / rect.height)
     };
   }
 
@@ -562,16 +563,15 @@
 
   function handleResize() {
     if (!world) return;
-    if (!world.fixedBoard && gameState === 'playing') {
-      loadLevel(currentLevel);
-    } else {
-      // Keep a fixed board or a paused game in place through rotation.
-      endCut();
-      Renderer.resize(canvas, world.w, world.h, getViewport(LEVELS[currentLevel]));
-      Renderer.drawWorld(world, null);
-    }
+    // Resizing is visual only. Preserve ropes, in-flight objects, timers and progress.
+    endCut();
+    const viewport = getViewport(LEVELS[currentLevel]);
+    if (!viewport.width || !viewport.height) return;
+    Renderer.resize(canvas, world.w, world.h, viewport);
+    Renderer.drawWorld(world, null);
   }
 
+  window.addEventListener('portraitviewchange', endCut);
   window.addEventListener('resize', handleResize);
 
   document.addEventListener('visibilitychange', () => {

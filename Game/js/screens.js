@@ -228,12 +228,12 @@
     let moved = false;
 
     levelsGrid.addEventListener('touchstart', (e) => {
-      startY = e.touches[0].clientY;
+      startY = PortraitView.point(e.touches[0].clientX, e.touches[0].clientY).y;
       moved = false;
     }, { passive: true });
 
     levelsGrid.addEventListener('touchmove', (e) => {
-      if (Math.abs(e.touches[0].clientY - startY) > 10) moved = true;
+      if (Math.abs(PortraitView.point(e.touches[0].clientX, e.touches[0].clientY).y - startY) > 10) moved = true;
     }, { passive: true });
 
     levelsGrid.addEventListener('click', (e) => {

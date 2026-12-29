@@ -13,17 +13,18 @@
   <link rel="icon" type="image/png" href="bitda-192.png">
   <link rel="manifest" href="bitda.webmanifest">
   <script defer src="bitda.js"></script>
+  <script src="js/portrait.js?v=dtPortrait1"></script>
   <link rel="stylesheet" href="css/fonts.css?v=20260729b">
-  <link rel="stylesheet" href="css/game.css?v=20260729b">
-  <link rel="stylesheet" href="css/screens.css?v=dtTitle2">
-  <link rel="stylesheet" href="css/background.css?v=20260729b">
+  <link rel="stylesheet" href="css/game.css?v=dtPortrait1">
+  <link rel="stylesheet" href="css/screens.css?v=dtPortrait1">
+  <link rel="stylesheet" href="css/background.css?v=dtPortrait1">
   <link rel="stylesheet" href="css/typography.css?v=20260729b">
-  <link rel="stylesheet" href="css/lab.css">
+  <link rel="stylesheet" href="css/lab.css?v=dtPortrait1">
 </head>
 <body>
-  <div id="bitda-intro" style="position:fixed;inset:0;display:grid;place-items:center;z-index:999999;background:#03182f;overflow:hidden;animation:bitda-end .01s 3s forwards"><svg role="img" aria-label="BITDA Studio" viewBox="0 0 513 454" style="width:min(100vw,113vh);height:auto"></svg></div>
+  <div id="bitda-intro" style="position:fixed;inset:0;display:grid;place-items:center;z-index:999999;background:#03182f;overflow:hidden;animation:bitda-end .01s 3s forwards"><svg role="img" aria-label="BITDA Studio" viewBox="0 0 513 454" style="width:min(100%,calc(113 * var(--ph)));height:auto"></svg></div>
   <style>@keyframes bitda-end{to{visibility:hidden}}</style>
-  <div id="bitda-state" role="status" hidden style="position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;background:#03182fe8;color:#fff3e4;padding:8px 14px;border-radius:20px;font:13px system-ui;pointer-events:none;z-index:99999"></div>
+  <div id="bitda-state" role="status" hidden style="position:fixed;bottom:calc(10px + var(--safe-end));left:50%;transform:translateX(-50%);white-space:nowrap;background:#03182fe8;color:#fff3e4;padding:8px 14px;border-radius:20px;font:13px system-ui;pointer-events:none;z-index:99999"></div>
 
   <!-- Loading screen -->
   <div id="screen-loading" class="screen screen-active">
@@ -274,9 +275,9 @@
   <script src="js/levels.js?v=20261228main20r6"></script>
   <script src="js/settings.js?v=20260729b"></script>
   <script src="js/physics.js?v=20261228main20r6"></script>
-  <script src="js/renderer.js?v=20261228main20r6"></script>
-  <script src="js/game.js?v=20261228main20r6"></script>
-  <script src="js/screens.js?v=dtTitle2"></script>
-  <script src="js/lab.js"></script>
+  <script src="js/renderer.js?v=dtPortrait1"></script>
+  <script src="js/game.js?v=dtPortrait1"></script>
+  <script src="js/screens.js?v=dtPortrait1"></script>
+  <script src="js/lab.js?v=dtPortrait1"></script>
 </body>
 </html>

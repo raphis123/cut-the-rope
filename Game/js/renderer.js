@@ -327,7 +327,7 @@ const Renderer = (() => {
   }
 
   function getBoardRect() {
-    const rect = ctx.canvas.getBoundingClientRect();
+    const rect = PortraitView.rect(ctx.canvas);
     const sx = rect.width / width;
     const sy = rect.height / height;
     return new DOMRect(rect.left + board.x * sx, rect.top + board.y * sy,

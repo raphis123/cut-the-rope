@@ -5,7 +5,7 @@
   top: 0;
   bottom: 0;
   left: 50%;
-  width: min(100vw, 600px);
+  width: min(calc(100 * var(--pw)), 600px);
   transform: translateX(-50%);
   z-index: 0;
   overflow: hidden;
@@ -76,8 +76,8 @@
   top: 3.2%;
   left: 50%;
   transform: translateX(-50%);
-  width: clamp(38px, 7.5vw, 58px);
-  height: clamp(38px, 7.5vw, 58px);
+  width: clamp(38px, calc(7.5 * var(--pw)), 58px);
+  height: clamp(38px, calc(7.5 * var(--pw)), 58px);
   border-radius: 50%;
   background:
     radial-gradient(circle at 34% 28%, var(--cup-blue-light) 0%, var(--cup-blue) 48%, var(--cup-blue-dark) 100%);
@@ -93,8 +93,8 @@
   top: 3.8%;
   left: 50%;
   transform: translateX(-42%);
-  width: clamp(10px, 2vw, 14px);
-  height: clamp(10px, 2vw, 14px);
+  width: clamp(10px, calc(2 * var(--pw)), 14px);
+  height: clamp(10px, calc(2 * var(--pw)), 14px);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.48);
   filter: blur(0.5px);
@@ -111,8 +111,8 @@
   content: '';
   position: absolute;
   top: -18px;
-  width: clamp(32px, 7vw, 48px);
-  height: clamp(44px, 9vw, 64px);
+  width: clamp(32px, calc(7 * var(--pw)), 48px);
+  height: clamp(44px, calc(9 * var(--pw)), 64px);
   opacity: 0.32;
   background: linear-gradient(
     180deg,

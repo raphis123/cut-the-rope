@@ -670,23 +670,15 @@ find('#home').onclick=()=>{
  if(entry)return lab.close();
  muted=!muted;find('#home').textContent=muted?'소리 끔':'소리 켬';
 };
-// In a landscape phone viewport counter-rotate the portrait play surface.
-let turn=0;
+// The modal is a top-layer element, independent of the transformed body.
 function orientLab(){
- const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
- const angle=window.orientation??screen.orientation?.angle??90;
- const nextTurn=mobile&&innerWidth>innerHeight?(angle===-90||angle===270?1:-1):0;
- if(turn!==nextTurn){pointer=null;path=[]}
- turn=nextTurn;
- lab.dataset.turn=String(turn);
+ pointer=null;path=[];
+ lab.dataset.turn=String(PortraitView.turn);
  if(s&&lab.open)layoutField();
 }
-window.addEventListener('resize',orientLab);
-window.addEventListener('orientationchange',orientLab);
-screen.orientation?.addEventListener?.('change',orientLab);
+window.addEventListener('portraitviewchange',orientLab);
 function openLab(){if(lab.open)return;onlyPicks=false;const n=Number(new URLSearchParams(location.search).get('stage'));
  reset(Number.isInteger(n)&&n>=1&&n<=levels.length?n-1:0);lab.showModal();orientLab();
- if(navigator.maxTouchPoints)screen.orientation?.lock?.('portrait')?.catch(()=>{});
  frame=requestAnimationFrame(loop)}
 lab.onclose=()=>cancelAnimationFrame(frame);
 lab.oncancel=e=>{if(!entry)e.preventDefault()};
@@ -695,10 +687,9 @@ if(!entry||['relay10','slope10','pendulum10','arc10','arc15','arc20','lab30','ar
 function point(e){
  if(!s.field)layoutField();
  const {left,top,k}=s.field;
- const b=lab.getBoundingClientRect();
- const px=turn===1?e.clientY-b.top:turn===-1?b.bottom-e.clientY:e.clientX-b.left;
- const py=turn===1?b.right-e.clientX:turn===-1?e.clientX-b.left:e.clientY-b.top;
- return [(px-left)/k,(py-top)/k];
+ const b=PortraitView.rect(lab);
+ const p=PortraitView.point(e.clientX,e.clientY);
+ return [(p.x-b.left-left)/k,(p.y-b.top-top)/k];
 }
 
 canvas.onpointerdown=e=>{
