@@ -7,7 +7,7 @@
   const IDLE_FPS = 6;
   const CHARACTER_OFFSETS = [0, 260, 520];
   const CHARACTER_KEYS = ['character03', 'character01', 'character02'];
-  const LOADING_BG_SRC = 'img/backgrounds/title_bg02.webp';
+  const LOADING_BG_SRC = 'img/title/meadow.webp';
   const LEVEL_STAR_FRONT_SRC = 'img/ui/menu/level_star.png';
   const LEVEL_STAR_BACK_SRC = 'img/ui/menu/level_star_back.png';
 
@@ -19,6 +19,7 @@
 
   const loadingStage = document.getElementById('loading-stage');
   const loadingLogo = document.getElementById('loading-logo');
+  const loadingStartArt = document.getElementById('loading-start-art');
   const loadingCandy = document.getElementById('loading-candy');
   const loadingStar = document.getElementById('loading-star');
   const loadingBubble = document.getElementById('loading-bubble');
@@ -104,7 +105,7 @@
 
   function preloadLoadingSceneAssets() {
     void GameAssetLoader.loadImage(LOADING_BG_SRC);
-    [loadingLogo, loadingCandy, loadingStar, loadingBubble, ...loadingCharacterEls].forEach(preloadLoadingImage);
+    [loadingLogo, loadingStartArt, loadingCandy, loadingStar, loadingBubble, ...loadingCharacterEls].forEach(preloadLoadingImage);
     characterFramePaths.forEach((frames) => frames.forEach((src) => void GameAssetLoader.loadImage(src)));
   }
 
