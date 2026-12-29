@@ -45,25 +45,25 @@
   content: "";
   position: absolute;
   inset: -30px;
-  background: url('../img/title/meadow.webp') center / cover;
+  background: url('../img/title/meadow-hd.webp') center / cover;
   filter: blur(20px) brightness(.55);
 }
 
-/* Title master is 1024 x 2048. Keep the artwork proportional and crop
+/* 1536 x 3072 art uses a 1024 x 2048 layout grid. Keep the artwork proportional and crop
    only its outer margins on phones with taller or shorter viewports. */
 .loading-stage {
-  --unit: calc(clamp(50vh, 100vw, 56vh) / 1024);
+  --unit: calc(clamp(50vh, 100vw, 54vh) / 1024);
   position: absolute;
   width: calc(1024 * var(--unit));
   height: calc(2048 * var(--unit));
-  background: url('../img/title/meadow.webp') center / 100% 100% no-repeat;
+  background: url('../img/title/meadow-hd.webp') center / 100% 100% no-repeat;
 }
 
 @supports (height: 100dvh) {
-  .loading-stage { --unit: calc(clamp(50dvh, 100vw, 56dvh) / 1024); }
+  .loading-stage { --unit: calc(clamp(50dvh, 100vw, 54dvh) / 1024); }
 }
 
-.loading-logo-image, .loading-character, .loading-progress,
+.loading-logo-image, .loading-character,
 .loading-start-btn, .loading-bottom-item {
   position: absolute;
   left: calc(var(--x) * var(--unit));
@@ -72,7 +72,7 @@
   height: calc(var(--h) * var(--unit));
 }
 
-.loading-logo-image { --x: 171; --y: 214; --w: 682; --h: 333; }
+.loading-logo-image { --x: 171; --y: 214; --w: 682; --h: 333; filter: drop-shadow(0 calc(5 * var(--unit)) calc(5 * var(--unit)) rgb(4 31 43 / 18%)); }
 .loading-character-row, .loading-bottom-row {
   position: absolute;
   inset: 0;
@@ -80,9 +80,9 @@
 }
 
 /* Positions include transparent padding in the existing 200px idle frames. */
-.loading-character-left   { --x: 69;  --y: 840; --w: 356; --h: 356; }
-.loading-character-center { --x: 333; --y: 845; --w: 359; --h: 359; }
-.loading-character-right  { --x: 585; --y: 846; --w: 360; --h: 360; }
+.loading-character-left   { --x: 76;  --y: 863; --w: 356; --h: 356; }
+.loading-character-center { --x: 340; --y: 868; --w: 359; --h: 359; }
+.loading-character-right  { --x: 592; --y: 869; --w: 360; --h: 360; }
 
 .loading-stage img:not(.loading-logo-image) {
   display: block;
@@ -91,30 +91,10 @@
   pointer-events: none;
 }
 
-.loading-progress {
-  --x: 239; --y: 1288; --w: 546; --h: 33;
-  pointer-events: none;
-}
-
-.loading-bar-track {
-  height: 100%;
-  background: linear-gradient(#06212c, #165361 30%, #165361);
-  border: max(1px, calc(4 * var(--unit))) solid #051e28;
-  border-radius: calc(3 * var(--unit));
-  overflow: hidden;
-}
-
-.loading-bar-fill {
-  width: 0;
-  height: 100%;
-  background: linear-gradient(#ffac40, #ff9e2a 30%, #ff8206 39%, #ff7806);
-  transition: width .12s linear;
-}
-
-.loading-status, .loading-start-btn[hidden] { display: none; }
+.loading-start-btn[hidden] { display: none; }
 
 .loading-start-btn {
-  --x: 512; --y: 1389; --w: 451; --h: 120;
+  --x: 512; --y: 1308; --w: 451; --h: 120;
   padding: 0;
   border: 0;
   background: transparent;
@@ -126,9 +106,9 @@
 .loading-start-btn.is-ready { animation: loadingStartPulse 2s ease-in-out infinite; }
 .loading-start-btn:active img { transform: translateY(2px); }
 
-.loading-bottom-candy  { --x: 317; --y: 1556; --w: 132; --h: 130; }
-.loading-bottom-star   { --x: 458; --y: 1558; --w: 132; --h: 125; }
-.loading-bottom-bubble { --x: 599; --y: 1558; --w: 124; --h: 125; }
+.loading-bottom-candy  { --x: 284; --y: 1504; --w: 132; --h: 130; }
+.loading-bottom-star   { --x: 445; --y: 1506; --w: 132; --h: 125; }
+.loading-bottom-bubble { --x: 606; --y: 1506; --w: 124; --h: 125; }
 
 
 .momo-nose {

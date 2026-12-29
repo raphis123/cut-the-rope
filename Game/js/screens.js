@@ -7,7 +7,7 @@
   const IDLE_FPS = 6;
   const CHARACTER_OFFSETS = [0, 260, 520];
   const CHARACTER_KEYS = ['character03', 'character01', 'character02'];
-  const LOADING_BG_SRC = 'img/title/meadow.webp';
+  const LOADING_BG_SRC = 'img/title/meadow-hd.webp';
   const LEVEL_STAR_FRONT_SRC = 'img/ui/menu/level_star.png';
   const LEVEL_STAR_BACK_SRC = 'img/ui/menu/level_star_back.png';
 
@@ -29,8 +29,6 @@
     document.getElementById('loading-character-3')
   ];
 
-  const loadingFill = document.getElementById('loading-bar-fill');
-  const loadingStatus = document.getElementById('loading-status');
   const btnLoadingStart = document.getElementById('btn-loading-start');
   const menuStarsTotal = document.getElementById('menu-stars-total');
   const levelsProgressFill = document.getElementById('levels-progress-fill');
@@ -78,12 +76,6 @@
   }
 
   function setLoadingProgress(state) {
-    const progress = state ? state.progress : 0;
-    const loaded = state ? state.loaded : 0;
-    const total = state ? state.total : 0;
-    const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
-    loadingFill.style.width = pct + '%';
-    loadingStatus.textContent = '';
     if (state && state.ready) {
       loadingDone = true;
       setLoadingButtonReady(true);
@@ -154,8 +146,6 @@
       const state = GameAssetLoader.getState();
       setLoadingProgress(state);
     } else {
-      loadingFill.style.width = '100%';
-      loadingStatus.textContent = '';
       loadingDone = true;
       setLoadingButtonReady(true);
     }

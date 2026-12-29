@@ -1,5 +1,5 @@
 const prefix='bitda:'+self.registration.scope+':';
-const version=prefix+'20261229.dtTitle1';
+const version=prefix+'20261229.dtTitle2';
 const assets=[
   './img/ui/common/guide-hand.webp',
   './img/props/cushion-pad.webp',
@@ -27,8 +27,8 @@ const assets=[
   './img/backgrounds/ingame_bg05.webp',
   './img/backgrounds/ingame_bg06.webp',
   './img/backgrounds/title_bg01.webp',
-  './img/title/meadow.webp',
-  './img/title/title.webp',
+  './img/title/meadow-hd.webp',
+  './img/title/logo-hd.webp',
   './img/title/start.webp',
   './img/title/candy.webp',
   './img/title/star.webp',
@@ -111,7 +111,7 @@ self.addEventListener('activate',event=>{
     // Refresh only explicitly requested Relay test sessions still running the old app.
     for(const client of await self.clients.matchAll({type:"window"})){
       const url=new URL(client.url);
-      if(old.length && url.href.startsWith(base) && ["relay10","slope10","pendulum10","arc10","arc15","arc20","lab30","arc31","drop31","drop35","mix40","roll40","beam40","feel40","main20","main20r2","main20r3","main20r4","main20r5","main20r6","dtTitle1"].includes(url.searchParams.get("v")))
+      if(old.length && url.href.startsWith(base) && ["relay10","slope10","pendulum10","arc10","arc15","arc20","lab30","arc31","drop31","drop35","mix40","roll40","beam40","feel40","main20","main20r2","main20r3","main20r4","main20r5","main20r6","dtTitle1","dtTitle2"].includes(url.searchParams.get("v")))
         void client.navigate(client.url).catch(()=>{});
     }
   })());
