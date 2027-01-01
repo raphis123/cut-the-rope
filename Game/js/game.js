@@ -303,7 +303,7 @@
       GameSettings.stopMusic();
       GameSettings.play('exitGame');
     }
-    if (window.GameScreens) GameScreens.showLevelSelect();
+    if (window.GameScreens) GameScreens.showLevelSelect(currentLevel);
   }
 
   function onWin(starsCollected) {

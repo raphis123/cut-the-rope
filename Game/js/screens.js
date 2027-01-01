@@ -9,8 +9,6 @@
   const CHARACTER_OFFSETS = [0, 260, 520];
   const CHARACTER_KEYS = ['character03', 'character01', 'character02'];
   const LOADING_BG_SRC = 'img/title/meadow-hd.webp';
-  const LEVEL_STAR_FRONT_SRC = 'img/ui/menu/level_star.png';
-  const LEVEL_STAR_BACK_SRC = 'img/ui/menu/level_star_back.png';
 
   const screenLoading = document.getElementById('screen-loading');
   const screenMenu = document.getElementById('screen-menu');
@@ -34,7 +32,6 @@
   const menuStarsTotal = document.getElementById('menu-stars-total');
   const levelsProgressFill = document.getElementById('levels-progress-fill');
   const levelsProgressText = document.getElementById('levels-progress-text');
-  const levelsTotalBadge = document.getElementById('levels-total-badge');
   const levelsGrid = document.getElementById('levels-screen-grid');
 
   let loadingDone = false;
@@ -177,139 +174,123 @@
     menuStarsTotal.textContent = String(totalStarsCollected(progress));
   }
 
-  function levelsCleared(progress) {
-    let count = 0;
-    menuLevels.forEach((lvl) => {
-      if ((progress.stars[lvl.id] || 0) > 0) count += 1;
-    });
-    return count;
+  // One board per chapter. A saved zero still means a successful clear.
+  const chapterSize = 20;
+  const chapterCount = Math.ceil(menuLevels.length / chapterSize);
+  const chapterName = document.getElementById('chapter-name');
+  const prevChapter = document.getElementById('btn-chapter-prev');
+  const nextChapter = document.getElementById('btn-chapter-next');
+  const levelsBack = document.getElementById('btn-levels-back');
+  let chapter = 0;
+  let returnToTitle = false;
+  let settingsFromLevels = false;
+
+  function isCleared(id, progress) {
+    return Object.prototype.hasOwnProperty.call(progress.stars, id) ||
+      (!WhaleBay.preview && id < progress.unlocked);
   }
 
-  function updateProgressBar(progress) {
-    const cleared = levelsCleared(progress);
-    const total = menuLevels.length;
-    levelsProgressText.textContent = cleared + ' / ' + total + ' cleared';
-    levelsProgressFill.style.width = (total ? (cleared / total) * 100 : 0) + '%';
-    if (levelsTotalBadge) levelsTotalBadge.textContent = String(total);
+  function nextPlayable(progress) {
+    if (!WhaleBay.preview) return progress.unlocked;
+    // The sandbox unlocks all twenty, but only played levels count as cleared.
+    return menuLevels.find(level => !isCleared(level.id, progress))?.id || 1;
   }
 
-  function renderLevelStars(container, earned, max) {
-    container.innerHTML = '';
-    const totalSlots = Math.max(0, max || 0);
-    const visibleStars = Math.max(0, Math.min(totalSlots, earned || 0));
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS(svg.namespaceURI, 'use');
+    use.setAttribute('href', '#bay-' + name);
+    svg.setAttribute('class', 'bay-' + name);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.appendChild(use);
+    return svg;
+  }
 
-    for (let i = 0; i < totalSlots; i++) {
-      const slot = document.createElement('span');
-      slot.className = 'lvl-star-slot';
-
-      const back = document.createElement('img');
-      back.className = 'lvl-star-img lvl-star-back';
-      back.src = LEVEL_STAR_BACK_SRC;
-      back.alt = '';
-      back.setAttribute('aria-hidden', 'true');
-      slot.appendChild(back);
-
-      const front = document.createElement('img');
-      front.className = 'lvl-star-img lvl-star-front' + (i < visibleStars ? ' is-earned' : '');
-      front.src = LEVEL_STAR_FRONT_SRC;
-      front.alt = '';
-      front.setAttribute('aria-hidden', 'true');
-      slot.appendChild(front);
-
-      container.appendChild(slot);
+  function starRow(level, earned) {
+    const row = document.createElement('span');
+    row.className = 'bay-stars';
+    for (let i = 0; i < level.stars.length; i++) {
+      const image = document.createElement('img');
+      image.src = i < earned ? WhaleBay.hudStar : 'img/bay/empty.webp';
+      image.alt = '';
+      row.appendChild(image);
     }
+    return row;
   }
 
-  function setLevelsScrollMode(on) {
-    document.body.classList.toggle('levels-scroll-active', on);
-  }
-
-  function setupLevelGridTouchScroll() {
-    let startY = 0;
-    let moved = false;
-
-    levelsGrid.addEventListener('touchstart', (e) => {
-      startY = PortraitView.point(e.touches[0].clientX, e.touches[0].clientY).y;
-      moved = false;
-    }, { passive: true });
-
-    levelsGrid.addEventListener('touchmove', (e) => {
-      if (Math.abs(PortraitView.point(e.touches[0].clientX, e.touches[0].clientY).y - startY) > 10) moved = true;
-    }, { passive: true });
-
-    levelsGrid.addEventListener('click', (e) => {
-      const cell = e.target.closest('.lvl-cell');
-      if (!cell || !moved) return;
-      e.preventDefault();
-      e.stopPropagation();
-      moved = false;
-    }, true);
-  }
-
-  function buildLevelsGrid() {
+  function renderChapter(page) {
     const progress = getProgress();
-    levelsGrid.innerHTML = '';
-    updateProgressBar(progress);
+    const current = nextPlayable(progress);
+    chapter = Math.max(0, Math.min(page, chapterCount - 1));
+    const start = chapter * chapterSize;
+    const levels = menuLevels.slice(start, start + chapterSize);
+    const board = document.createDocumentFragment();
+    let cleared = 0;
 
-    menuLevels.forEach((lvl, levelIndex) => {
+    levels.forEach((level, offset) => {
+      const id = level.id;
+      const locked = id > progress.unlocked;
+      const done = !locked && isCleared(id, progress);
+      const earned = progress.stars[id] || 0;
+      const recommended = !done && id === current;
+      const finale = id % chapterSize === 0;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'lvl-cell';
-      const stars = progress.stars[lvl.id] || 0;
-      const maxStars = (lvl.stars || []).length || 3;
-
       const num = document.createElement('span');
       num.className = 'lvl-cell-num';
-      num.textContent = lvl.id;
+      num.textContent = id;
+      if (id >= 100) num.dataset.digits = "3";
       btn.appendChild(num);
-
-      const starRow = document.createElement('span');
-      starRow.className = 'lvl-cell-stars';
-      renderLevelStars(starRow, stars, maxStars);
-      btn.appendChild(starRow);
-
-      if (stars > 0) {
-        btn.classList.add('completed');
-      }
-
-      if (lvl.id > progress.unlocked) {
+      let status = 'Play';
+      if (locked) {
         btn.classList.add('locked');
-        const lock = document.createElement('span');
-        lock.className = 'lvl-cell-lock';
-        lock.textContent = '🔒';
-        btn.appendChild(lock);
-      } else if (!WhaleBay.preview && lvl.id === progress.unlocked) {
-        btn.classList.add('current');
+        btn.setAttribute('aria-disabled', 'true');
+        btn.appendChild(icon('lock'));
+        status = 'Locked';
+      } else if (done) {
+        cleared++;
+        btn.classList.add('completed');
+        btn.appendChild(starRow(level, earned));
+        status = 'Cleared, ' + earned + ' of ' + level.stars.length + ' stars';
+      } else {
+        btn.appendChild(icon('play'));
+        if (recommended) {
+          btn.classList.add('current');
+          btn.setAttribute('aria-current', 'step');
+          for (let i = 0; i < 4; i++) btn.appendChild(icon('glint'));
+        }
       }
-
+      if (finale) {
+        btn.classList.add('finale');
+        btn.appendChild(icon('whale'));
+      }
+      btn.setAttribute('aria-label', 'Level ' + id + ', ' + status);
       btn.addEventListener('click', () => {
-        if (lvl.id > progress.unlocked) {
+        if (locked) {
           sfx('locked');
           return;
         }
         sfx('levelPick');
-        startGame(levelIndex);
+        startGame(start + offset);
       });
-
-      levelsGrid.appendChild(btn);
+      board.appendChild(btn);
     });
+
+    chapterName.textContent = 'Chapter ' + (chapter + 1);
+    prevChapter.disabled = chapter === 0;
+    nextChapter.disabled = chapter === chapterCount - 1;
+    levelsProgressText.textContent = cleared + ' / ' + levels.length;
+    levelsProgressFill.style.width = (cleared / levels.length * 100) + '%';
+    levelsGrid.replaceChildren(board);
   }
 
-  function scrollToCurrentLevel() {
-    requestAnimationFrame(() => {
-      const current = levelsGrid.querySelector('.lvl-cell.current');
-      if (!current) return;
-      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isCoarse = window.matchMedia('(pointer: coarse)').matches;
-      current.scrollIntoView({
-        block: 'center',
-        behavior: prefersReduced || isCoarse ? 'auto' : 'smooth'
-      });
-    });
+  function changeChapter(direction) {
+    sfx('levelPick');
+    renderChapter(chapter + direction);
   }
 
   function showMenu(fromGame) {
-    setLevelsScrollMode(false);
     updateMenuStats();
     showScreen(screenMenu);
     appEl.classList.add('screen-hidden');
@@ -318,7 +299,7 @@
   }
 
   function showSettings() {
-    setLevelsScrollMode(false);
+    settingsFromLevels = screenLevels.classList.contains('screen-active');
     if (window.GameSettings) GameSettings.syncToggleUI();
     showScreen(screenSettings);
     appEl.classList.add('screen-hidden');
@@ -326,18 +307,17 @@
     sfx('openSettings');
   }
 
-  function showLevelSelect() {
-    buildLevelsGrid();
+  function showLevelSelect(levelIndex = nextPlayable(getProgress()) - 1) {
+    returnToTitle = screenLoading.classList.contains('screen-active');
+    levelsBack.setAttribute('aria-label', returnToTitle ? 'Back to title' : 'Back to menu');
+    renderChapter(Math.floor(levelIndex / chapterSize));
     showScreen(screenLevels);
     appEl.classList.add('screen-hidden');
-    setLevelsScrollMode(true);
     startMenuAudio();
     sfx('openLevels');
-    scrollToCurrentLevel();
   }
 
   function startGame(levelIndex) {
-    setLevelsScrollMode(false);
     if (!window.CutRope || !window.CutRope.enterGame) {
       console.warn('CutRope.enterGame not ready');
       return;
@@ -352,35 +332,17 @@
     window.CutRope.enterGame(levelIndex);
   }
 
-  async function enterMenuFromLoading() {
-    if (!loadingDone || loadingLaunchLocked || !window.GameSettings) return;
+  function handleLoadingStart(event) {
+    event.preventDefault();
+    if (!loadingDone || loadingLaunchLocked) return;
     loadingLaunchLocked = true;
     btnLoadingStart.hidden = true;
     stopLoadingAnimation();
-    GameSettings.startMenuMusic();
-    await unlockAudioFromGesture();
-    if (WhaleBay.preview) {
-      screenLevels.querySelector('.lvl-progress-label').textContent = 'Test play';
-      showLevelSelect();
-      return;
-    }
-    if (new URLSearchParams(location.search).get('preview') === 'bay1') {
-      startGame(0);
-      return;
-    }
-    showMenu(false);
+    // Start the transition on this tap even if iOS is still resuming audio.
+    void unlockAudioFromGesture();
+    showLevelSelect();
   }
 
-  function handleLoadingStart(event) {
-    event.preventDefault();
-    enterMenuFromLoading();
-  }
-
-  function runLoadingSequence() {
-    bootstrapLoadingScene();
-  }
-
-  btnLoadingStart.addEventListener('pointerup', handleLoadingStart);
   btnLoadingStart.addEventListener('click', handleLoadingStart);
 
   document.getElementById('btn-menu-play').addEventListener('click', async () => {
@@ -399,13 +361,24 @@
     showSettings();
   });
 
-  document.getElementById('btn-levels-back').addEventListener('click', () => {
+  prevChapter.addEventListener('click', () => changeChapter(-1));
+  nextChapter.addEventListener('click', () => changeChapter(1));
+  document.getElementById('btn-levels-settings').addEventListener('click', showSettings);
+  levelsBack.addEventListener('click', () => {
     sfx('back');
-    showMenu(false);
+    if (!returnToTitle) {
+      showMenu(false);
+      return;
+    }
+    loadingLaunchLocked = false;
+    setLoadingButtonReady(loadingDone);
+    showScreen(screenLoading);
+    startLoadingAnimation();
   });
   document.getElementById('btn-settings-back').addEventListener('click', () => {
     sfx('back');
-    showMenu(false);
+    if (settingsFromLevels) showScreen(screenLevels);
+    else showMenu(false);
   });
 
   window.GameScreens = {
@@ -415,6 +388,5 @@
     isLoadingDone: () => loadingDone
   };
 
-  runLoadingSequence();
-  setupLevelGridTouchScroll();
+  bootstrapLoadingScene();
 })();
