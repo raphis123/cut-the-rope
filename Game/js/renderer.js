@@ -236,6 +236,7 @@ const Renderer = (() => {
     ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
     dpr = getDpr();
     
+    WhaleBay.preload();
     // 별 이펙트 이미지 미리 로드
     for (let i = 1; i <= 12; i++) {
       const idx = i < 10 ? '0' + i : i;
@@ -319,7 +320,8 @@ const Renderer = (() => {
       // Put the receiver on the same baseline as the full-height stages.
       y: (height - h * scale) * (viewport?.baseline ?? 0.5)
     };
-    dpr = getDpr();
+    const bay = canvas.closest('.whale-bay');
+    dpr = bay && !GamePerf.isLowEnd ? Math.min(devicePixelRatio || 1, 2) : getDpr();
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
@@ -853,7 +855,7 @@ const Renderer = (() => {
     ctx.stroke();
   }
 
-  function drawRope(rope, time) {
+  function drawRope(rope, time, bayWidth) {
     if (!rope.active) return;
     const segs = rope.getSegments();
     if (segs.length === 0) return;
@@ -874,6 +876,11 @@ const Renderer = (() => {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    if (bayWidth) {
+      WhaleBay.cord(ctx, segs, bayWidth * .015, drawRopePath);
+      ctx.restore();
+      return;
+    }
     drawRopePath(segs, OUTLINE, 9);
     if (isTouchDevice()) {
       drawRopePath(segs, '#D4A055', 4.5);
@@ -1270,7 +1277,7 @@ const Renderer = (() => {
     ctx.restore();
   }
 
-  function drawCandy(candy, time) {
+  function drawCandy(candy, time, bay) {
     // 🍬 사탕 먹기 성공 시 즉시 화면에서 숨김
     if (candy.collected) return;
 
@@ -1308,7 +1315,7 @@ const Renderer = (() => {
     if (assets.candy) {
       ctx.translate(drawX, drawY);
       ctx.rotate(angle);
-      const candySize = r * 2 * 1.648;
+      const candySize = r * 2 * (bay ? 1.52 : 1.648);
       ctx.drawImage(assets.candy, -candySize * 0.5, -candySize * 0.5, candySize, candySize);
     } else {
       ctx.translate(drawX, drawY);
@@ -2196,12 +2203,14 @@ const Renderer = (() => {
   }
 
   function drawWorld(world, cutPoints) {
-    drawIngameBackground(world);
+    const bay = world.levelIndex === 0 && WhaleBay.ready();
+    if (bay) WhaleBay.backdrop(ctx, width, height);
+    else drawIngameBackground(world);
     ctx.save();
     ctx.translate(board.x, board.y);
     ctx.scale(board.scale, board.scale);
 
-    world.anchors.forEach(a => drawAnchor(a.x, a.y));
+    if (!bay) world.anchors.forEach(a => drawAnchor(a.x, a.y));
     (world.winds || []).forEach(w => drawWindZone(w, world.time || 0));
     world.obstacles.forEach((obstacle) => {
       if (!obstacle.angle) {
@@ -2223,19 +2232,22 @@ const Renderer = (() => {
     drawEffects(world);
     
     world.stars.forEach(s => {
-      drawStar(s, world.time || 0, world.fixedBoard);
+      if (bay) WhaleBay.star(ctx, s, world.time);
+      else drawStar(s, world.time || 0, world.fixedBoard);
     });
     
     // 🎭 캐릭터 (줄과 사탕보다 먼저 그리기)
-    drawOmNom(world.omNom, world.candy, world.time || 0, world);
+    if (bay) WhaleBay.receiver(ctx, world.omNom, world.time, world.w, world.h);
+    else drawOmNom(world.omNom, world.candy, world.time || 0, world);
     
     // 🧵 줄 (캐릭터 위에)
-    world.ropes.forEach((rope) => drawRope(rope, world.time || 0));
+    world.ropes.forEach((rope) => drawRope(rope, world.time || 0, bay ? world.w : 0));
+    if (bay) world.anchors.forEach(a => WhaleBay.pin(ctx, a, world.w));
     
     drawSwipeGuide(world);
 
     // Keep the candy visible even when the glove passes over it on short screens.
-    drawCandy(world.candy, world.time || 0);
+    drawCandy(world.candy, world.time || 0, bay);
 
     if (cutPoints && cutPoints.length > 1) {
       drawCutLine(cutPoints, 0.85);

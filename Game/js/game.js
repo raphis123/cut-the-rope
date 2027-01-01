@@ -79,7 +79,7 @@
 
     const flyer = document.createElement('img');
     flyer.className = 'hud-star-flight';
-    flyer.src = HUD_STAR_FRONT_SRC;
+    flyer.src = currentLevel === 0 ? 'img/bay/full.webp' : HUD_STAR_FRONT_SRC;
     flyer.alt = '';
     flyer.setAttribute('aria-hidden', 'true');
     flyer.style.left = startCenterX - startSize * 0.5 + 'px';
@@ -216,6 +216,7 @@
     clearPendingOverlays();
     clearHudStarFlights();
     currentLevel = index;
+    document.getElementById('app').classList.toggle('whale-bay', index === 0);
     levelNumEl.textContent = LEVELS[index].id;
 
     const level = LEVELS[index];
@@ -254,14 +255,14 @@
 
       const back = document.createElement('img');
       back.className = 'hud-star-img hud-star-back';
-      back.src = HUD_STAR_BACK_SRC;
+      back.src = currentLevel === 0 ? 'img/bay/empty.webp' : HUD_STAR_BACK_SRC;
       back.alt = '';
       back.setAttribute('aria-hidden', 'true');
       slot.appendChild(back);
 
       const front = document.createElement('img');
       front.className = 'hud-star-img hud-star-front' + (i < count ? ' collected' : '');
-      front.src = HUD_STAR_FRONT_SRC;
+      front.src = currentLevel === 0 ? 'img/bay/full.webp' : HUD_STAR_FRONT_SRC;
       front.alt = '';
       front.setAttribute('aria-hidden', 'true');
       slot.appendChild(front);

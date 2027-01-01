@@ -358,6 +358,10 @@
     stopLoadingAnimation();
     GameSettings.startMenuMusic();
     await unlockAudioFromGesture();
+    if (new URLSearchParams(location.search).get('preview') === 'bay1') {
+      startGame(0);
+      return;
+    }
     showMenu(false);
   }
 

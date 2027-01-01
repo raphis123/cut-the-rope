@@ -1,0 +1,29 @@
+/* Paper theatre. Design units are proportional to the visible board width. */
+#app.whale-bay { --unit:min(var(--pw),6px); background:#087578 }
+.whale-bay .hud {
+  background:#fde3bc; border:0; box-shadow:0 1px 3px #00373955;
+  padding:var(--safe-start,env(safe-area-inset-top,0px)) calc(1.7 * var(--unit)) 0;
+  column-gap:0; grid-template-columns:25% 1fr 25%;
+}
+.whale-bay .hud-left,.whale-bay .hud-right { width:100%;height:max(48px,calc(13 * var(--unit))) }
+.whale-bay .level-badge {
+  display:flex; align-items:center;justify-content:center;gap:.24em;
+  width:94%;height:65%;border:none;border-radius:0;padding:0;
+  font:700 calc(3.95 * var(--unit)) 'Fredoka',sans-serif;
+  text-transform:uppercase;letter-spacing:.015em;color:#fff;
+  -webkit-text-stroke:0;text-shadow:0 1px 2px #001226;
+  background:linear-gradient(165deg,#214460,#122e49);
+  clip-path:polygon(0 44%,11% 7%,100% 0,95% 100%,5% 93%);
+  transform:rotate(-1deg);
+}
+.whale-bay #level-num {font:inherit;font-size:1.27em;color:inherit}
+.whale-bay .hud-buttons {width:100%;height:100%;gap:0}
+.whale-bay .btn-icon {
+  width:50%;height:100%;border:0;box-shadow:none;border-radius:0;font-size:0;
+  background:transparent center/contain no-repeat;
+}
+.whale-bay #btn-restart {background-image:url(../img/bay/reset.webp)}
+.whale-bay #btn-menu {background-image:url(../img/bay/grid.webp)}
+.whale-bay .btn-icon:active:not(:disabled){transform:translateY(2px) scale(.93)}
+.whale-bay .hud-star-slot {width:calc(8.4 * var(--unit));height:calc(8.4 * var(--unit))}
+body:has(#app.whale-bay:not(.screen-hidden)) #bitda-state {display:none}
