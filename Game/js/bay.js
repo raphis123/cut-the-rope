@@ -2,7 +2,7 @@
 const WhaleBay = (() => {
   const images = {};
   function preload() {
-    for (const key of ['sea','dog','pin','star','full','empty','reset','grid']) {
+    for (const key of ['sea','pin','star','full','empty','reset','grid']) {
       GameAssetLoader.loadImage('img/bay/' + key + '.webp').then(img => images[key] = img);
     }
   }
@@ -45,29 +45,6 @@ const WhaleBay = (() => {
     c.stroke();
   }
 
-  function receiver(c, dog, t, w, h) {
-    const r=Math.min(w*.143,h*.111);
-    c.save();
-    c.translate(dog.x,dog.y);
-    c.fillStyle='rgba(0,57,67,.29)';
-    c.beginPath(); c.ellipse(0,r*.97,.83*r,.135*r,0,0,Math.PI*2); c.fill();
-    const glass=c.createRadialGradient(0,0,r*.7,0,0,r);
-    glass.addColorStop(0,'rgba(188,255,255,.02)');
-    glass.addColorStop(.78,'rgba(220,250,255,.21)');
-    glass.addColorStop(1,'rgba(255,249,244,.57)');
-    c.fillStyle=glass; c.strokeStyle='#f0ffff'; c.lineWidth=r*.021;
-    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill(); c.stroke();
-    c.lineCap='round'; c.lineWidth=r*.065;
-    c.beginPath(); c.arc(0,0,r*.89,3.97,4.46); c.stroke();
-    const chew=dog.eating ? .09*Math.sin(18*dog.eatTime) : 0;
-    const breath=.012*Math.sin(t*3);
-    c.translate(0,.71*r);
-    c.scale(1+chew,1-chew+breath);
-    if (dog.sad) c.rotate(-.1);
-    c.drawImage(images.dog,-.70*r,-1.38*r,1.40*r,1.46*r);
-    c.restore();
-  }
-
   function star(c, item, t) {
     if (item.collected) return;
     const size=item.radius*3.13*(1+.035*Math.sin(3*t));
@@ -76,8 +53,8 @@ const WhaleBay = (() => {
     c.restore();
   }
 
-  return {preload,backdrop,cord,receiver,star,
-    ready:()=>images.sea && images.dog && images.star && images.pin,
+  return {preload,backdrop,cord,star,
+    ready:()=>images.sea && images.star && images.pin,
     pin(c,{x,y},w) {
       const size=w*.068;
       c.drawImage(images.pin,x-size/2,y-size/2,size,size);

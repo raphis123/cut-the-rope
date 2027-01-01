@@ -2237,8 +2237,7 @@ const Renderer = (() => {
     });
     
     // 🎭 캐릭터 (줄과 사탕보다 먼저 그리기)
-    if (bay) WhaleBay.receiver(ctx, world.omNom, world.time, world.w, world.h);
-    else drawOmNom(world.omNom, world.candy, world.time || 0, world);
+    drawOmNom(world.omNom, world.candy, world.time || 0, world);
     
     // 🧵 줄 (캐릭터 위에)
     world.ropes.forEach((rope) => drawRope(rope, world.time || 0, bay ? world.w : 0));
