@@ -1,8 +1,13 @@
-// Stage 1 artwork only. The game owns the hit areas and the moving rope points.
+// Whale Bay skin. Physics still owns hit areas and moving rope points.
 const WhaleBay = (() => {
+  const count = 20;
+  const applies = index => index >= 0 && index < count;
+  const hudStar = 'img/bay/hud-star.svg';
+  const preview = new URLSearchParams(location.search).get('preview') === 'bay20';
   const images = {};
   function preload() {
-    for (const key of ['sea','pin','star','full','empty','reset','grid']) {
+    GameAssetLoader.loadImage(hudStar);
+    for (const key of ['sea','pin','star','empty','reset','grid']) {
       GameAssetLoader.loadImage('img/bay/' + key + '.webp').then(img => images[key] = img);
     }
   }
@@ -53,11 +58,12 @@ const WhaleBay = (() => {
     c.restore();
   }
 
-  return {preload,backdrop,cord,star,
+  return {count, applies, hudStar, preview, preload, backdrop, cord, star,
     ready:()=>images.sea && images.star && images.pin,
-    pin(c,{x,y},w) {
+    pin(c,{x,y},w,top) {
       const size=w*.068;
-      c.drawImage(images.pin,x-size/2,y-size/2,size,size);
+      // Keep high pins inside short viewports without moving the rope anchor.
+      c.drawImage(images.pin,x-size/2,Math.max(top,y-size/2),size,size);
     }
   };
 })();

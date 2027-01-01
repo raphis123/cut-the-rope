@@ -4,6 +4,7 @@
 (function () {
   'use strict';
 
+  const menuLevels = LEVELS.slice(0, window.CutRope.levelCount);
   const IDLE_FPS = 6;
   const CHARACTER_OFFSETS = [0, 260, 520];
   const CHARACTER_KEYS = ['character03', 'character01', 'character02'];
@@ -178,7 +179,7 @@
 
   function levelsCleared(progress) {
     let count = 0;
-    LEVELS.forEach((lvl) => {
+    menuLevels.forEach((lvl) => {
       if ((progress.stars[lvl.id] || 0) > 0) count += 1;
     });
     return count;
@@ -186,7 +187,7 @@
 
   function updateProgressBar(progress) {
     const cleared = levelsCleared(progress);
-    const total = LEVELS.length;
+    const total = menuLevels.length;
     levelsProgressText.textContent = cleared + ' / ' + total + ' cleared';
     levelsProgressFill.style.width = (total ? (cleared / total) * 100 : 0) + '%';
     if (levelsTotalBadge) levelsTotalBadge.textContent = String(total);
@@ -250,7 +251,7 @@
     levelsGrid.innerHTML = '';
     updateProgressBar(progress);
 
-    LEVELS.forEach((lvl, levelIndex) => {
+    menuLevels.forEach((lvl, levelIndex) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'lvl-cell';
@@ -277,7 +278,7 @@
         lock.className = 'lvl-cell-lock';
         lock.textContent = '🔒';
         btn.appendChild(lock);
-      } else if (lvl.id === progress.unlocked) {
+      } else if (!WhaleBay.preview && lvl.id === progress.unlocked) {
         btn.classList.add('current');
       }
 
@@ -358,6 +359,11 @@
     stopLoadingAnimation();
     GameSettings.startMenuMusic();
     await unlockAudioFromGesture();
+    if (WhaleBay.preview) {
+      screenLevels.querySelector('.lvl-progress-label').textContent = 'Test play';
+      showLevelSelect();
+      return;
+    }
     if (new URLSearchParams(location.search).get('preview') === 'bay1') {
       startGame(0);
       return;

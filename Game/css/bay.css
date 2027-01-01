@@ -27,3 +27,12 @@
 .whale-bay .btn-icon:active:not(:disabled){transform:translateY(2px) scale(.93)}
 .whale-bay .hud-star-slot {width:calc(8.4 * var(--unit));height:calc(8.4 * var(--unit))}
 body:has(#app.whale-bay:not(.screen-hidden)) #bitda-state {display:none}
+
+/* The flying star and the seated star use the same unfiltered vector. */
+.hud-star-flight.bay-flight,
+.whale-bay .hud-star-front.collected {
+  opacity:1;
+  filter:none;
+  transition:none;
+}
+.whale-bay .hud-star-slot:has(.collected) .hud-star-back {visibility:hidden}

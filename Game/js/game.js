@@ -20,7 +20,9 @@
 
   let world = null;
   let currentLevel = 0;
-  let progress = loadProgress();
+  // The review link is session-only. Never unlock or overwrite campaign saves.
+  const levelCount = WhaleBay.preview ? WhaleBay.count : LEVELS.length;
+  const progress = WhaleBay.preview ? { unlocked: levelCount, stars: {} } : loadProgress();
   let gameState = 'menu';
   let lastTime = 0;
   let physicsRemainder = 0;
@@ -79,7 +81,9 @@
 
     const flyer = document.createElement('img');
     flyer.className = 'hud-star-flight';
-    flyer.src = currentLevel === 0 ? 'img/bay/full.webp' : HUD_STAR_FRONT_SRC;
+    const bay = WhaleBay.applies(currentLevel);
+    flyer.src = targetSlot.querySelector('.hud-star-front').src;
+    if (bay) flyer.classList.add('bay-flight');
     flyer.alt = '';
     flyer.setAttribute('aria-hidden', 'true');
     flyer.style.left = startCenterX - startSize * 0.5 + 'px';
@@ -108,7 +112,7 @@
       flyer.style.width = size + 'px';
       flyer.style.height = size + 'px';
       flyer.style.transform = 'rotate(' + angle + 'deg)';
-      flyer.style.opacity = String(0.94 - easeT * 0.08);
+      if (!bay) flyer.style.opacity = String(0.94 - easeT * 0.08);
 
       if (rawT < 1) {
         requestAnimationFrame(tick);
@@ -212,20 +216,27 @@
   }
 
   function loadLevel(index) {
-    if (index < 0 || index >= LEVELS.length) return;
+    if (index < 0 || index >= levelCount) return;
     clearPendingOverlays();
     clearHudStarFlights();
     currentLevel = index;
-    document.getElementById('app').classList.toggle('whale-bay', index === 0);
-    levelNumEl.textContent = LEVELS[index].id;
-
     const level = LEVELS[index];
-    // The star slots determine HUD height, so lay them out before measuring.
+    const app = document.getElementById('app');
+    const bay = WhaleBay.applies(index);
+    levelNumEl.textContent = level.id;
     updateStarsHUD(0, level.stars.length);
+
+    // Stages 2–10 used the old HUD height to compute rope lengths and gravity.
+    // Measure their original board once, then fit it into the new visible area.
+    const legacyFit = bay && index > 0 && !level.fixedBoard;
+    app.classList.toggle('whale-bay', bay && !legacyFit);
+    const original = legacyFit ? getViewport(level) : null;
+    if (legacyFit) app.classList.add('whale-bay');
     const viewport = getViewport(level);
-    const w = level.fixedBoard ? 390 : viewport.width;
-    const h = level.fixedBoard ? 690 : viewport.height;
-    Renderer.resize(canvas, w, h, level.fixedBoard ? viewport : null);
+    const board = original || viewport;
+    const w = level.fixedBoard ? 390 : board.width;
+    const h = level.fixedBoard ? 690 : board.height;
+    Renderer.resize(canvas, w, h, viewport);
 
     world = Physics.createWorld(level, w, h);
     physicsRemainder = 0;
@@ -248,6 +259,7 @@
   }
 
   function updateStarsHUD(count, total) {
+    const bay = WhaleBay.applies(currentLevel);
     starsDisplay.innerHTML = '';
     for (let i = 0; i < total; i++) {
       const slot = document.createElement('span');
@@ -255,14 +267,14 @@
 
       const back = document.createElement('img');
       back.className = 'hud-star-img hud-star-back';
-      back.src = currentLevel === 0 ? 'img/bay/empty.webp' : HUD_STAR_BACK_SRC;
+      back.src = bay ? 'img/bay/empty.webp' : HUD_STAR_BACK_SRC;
       back.alt = '';
       back.setAttribute('aria-hidden', 'true');
       slot.appendChild(back);
 
       const front = document.createElement('img');
       front.className = 'hud-star-img hud-star-front' + (i < count ? ' collected' : '');
-      front.src = currentLevel === 0 ? 'img/bay/full.webp' : HUD_STAR_FRONT_SRC;
+      front.src = bay ? WhaleBay.hudStar : HUD_STAR_FRONT_SRC;
       front.alt = '';
       front.setAttribute('aria-hidden', 'true');
       slot.appendChild(front);
@@ -304,10 +316,10 @@
     const earnedForDisplay = Math.max(0, Math.min(totalStars, Math.max(collectedThisLevel, starsCollected || 0)));
     const prev = progress.stars[levelId] || 0;
     progress.stars[levelId] = Math.max(prev, earnedForDisplay);
-    if (levelId >= progress.unlocked && currentLevel + 1 < LEVELS.length) {
+    if (levelId >= progress.unlocked && currentLevel + 1 < levelCount) {
       progress.unlocked = levelId + 1;
     }
-    saveProgress(progress);
+    if (!WhaleBay.preview) saveProgress(progress);
 
     if (window.GameSettings) {
       GameSettings.play('win');
@@ -337,7 +349,7 @@
     }
 
     document.getElementById('btn-next').style.display =
-      currentLevel + 1 < LEVELS.length ? 'block' : 'none';
+      currentLevel + 1 < levelCount ? 'block' : 'none';
 
     updateHudButtons();
     winTimeoutId = setTimeout(() => {
@@ -719,6 +731,7 @@
     exitToMenu() {
       exitToMenu();
     },
+    levelCount,
     getProgress: () => ({ ...progress, stars: { ...progress.stars } })
   };
 

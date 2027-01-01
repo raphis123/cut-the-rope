@@ -2203,7 +2203,7 @@ const Renderer = (() => {
   }
 
   function drawWorld(world, cutPoints) {
-    const bay = world.levelIndex === 0 && WhaleBay.ready();
+    const bay = WhaleBay.applies(world.levelIndex) && WhaleBay.ready();
     if (bay) WhaleBay.backdrop(ctx, width, height);
     else drawIngameBackground(world);
     ctx.save();
@@ -2241,7 +2241,7 @@ const Renderer = (() => {
     
     // 🧵 줄 (캐릭터 위에)
     world.ropes.forEach((rope) => drawRope(rope, world.time || 0, bay ? world.w : 0));
-    if (bay) world.anchors.forEach(a => WhaleBay.pin(ctx, a, world.w));
+    if (bay) world.anchors.forEach(a => WhaleBay.pin(ctx, a, world.w, -board.y / board.scale));
     
     drawSwipeGuide(world);
 
