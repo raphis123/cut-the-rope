@@ -3,7 +3,7 @@ const WhaleEvent = (() => {
   'use strict';
 
   const level = 20;
-  const source = 'video/whale-v5.mp4';
+  const source = 'video/whale-v16b.mp4';
   const fadeMs = 720;
   const stage = document.getElementById('whale-event');
   const app = document.getElementById('app');
