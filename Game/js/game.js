@@ -267,7 +267,7 @@
     el.classList.remove('hidden');
   }
 
-  function leaveToLevelSelect() {
+  function leaveToLevelSelect(levelIndex) {
     WhaleEvent.release();
     hideAllGameOverlays();
     gameState = 'menu';
@@ -279,35 +279,35 @@
       GameSettings.stopMusic();
       GameSettings.play('exitGame');
     }
-    if (window.GameScreens) GameScreens.showLevelSelect(currentLevel);
+    if (window.GameScreens) GameScreens.showLevelSelect(levelIndex);
   }
 
   function nextAfterClear() {
     if (gameState !== 'won') return;
     const next = currentLevel + 1;
-    if (LEVELS[currentLevel].id !== WhaleEvent.level) {
-      loadLevel(next);
-      return;
-    }
-    // Progress was committed at the win. Only NEXT plays the chapter ending.
-    gameState = 'event';
-    GameSettings.stopMusic();
-    document.getElementById('app').inert = true;
-    WhaleEvent.play(() => {
-      hideAllGameOverlays();
-      clearHudStarFlights();
-      world = null;
-      gameState = 'menu';
-      GameScreens.showLevelSelect(next, { silent: true });
-    });
+    if (LEVELS[currentLevel].id === WhaleEvent.level) leaveToLevelSelect(next);
+    else loadLevel(next);
   }
 
   function showClear(level, total, earned) {
-    ClearResults.show({
-      level, total, earned,
-      retry: () => loadLevel(currentLevel),
-      next: currentLevel + 1 < levelCount ? nextAfterClear : null,
-      levels: leaveToLevelSelect
+    function reveal() {
+      gameState = 'won';
+      ClearResults.show({
+        level, total, earned,
+        retry: () => loadLevel(currentLevel),
+        next: currentLevel + 1 < levelCount ? nextAfterClear : null,
+        levels: () => leaveToLevelSelect(currentLevel)
+      });
+    }
+
+    // Every successful run of 20 gets the film, even when the best score stands.
+    if (level !== WhaleEvent.level) return reveal();
+    gameState = 'event';
+    GameSettings.stopMusic();
+    WhaleEvent.play(() => {
+      if (gameState !== 'event') return;
+      reveal();
+      GameSettings.startGameMusic();
     });
   }
 
@@ -335,7 +335,6 @@
     winTimeoutId = setTimeout(() => {
       winTimeoutId = null;
       if (gameState !== 'celebrating') return;
-      gameState = 'won';
       stopGameLoop();
       showClear(levelId, totalStars, earnedForDisplay);
     }, 950); // Allow the bite and final HUD flight to finish before the reveal.
@@ -667,7 +666,7 @@
       if (!WhaleBay.preview) return;
       loadLevel(mode === 'whale' ? WhaleEvent.level - 1 : 4);
       stopGameLoop();
-      gameState = mode === 'retry' ? 'lost' : 'won';
+      gameState = mode === 'retry' ? 'lost' : mode === 'whale' ? 'event' : 'won';
       // Present the finished board with the same character pose as the actual result.
       world.candy.collected = true;
       world.stars = [];
@@ -697,7 +696,7 @@
         ClearResults.show({
           level: LEVELS[currentLevel].id, earned, total,
           retry: () => play(i), next: () => play((i + 1) % examples.length),
-          levels: leaveToLevelSelect
+          levels: () => leaveToLevelSelect(currentLevel)
         });
       }
       play(0);

@@ -1,4 +1,4 @@
-// The last 22 frames hold the open ocean for the handoff to the live chapter.
+// Play over the stopped board. Let the result animation start after the film fades.
 const WhaleEvent = (() => {
   'use strict';
 
@@ -6,6 +6,7 @@ const WhaleEvent = (() => {
   const source = 'video/whale-v5.mp4';
   const fadeMs = 720;
   const stage = document.getElementById('whale-event');
+  const app = document.getElementById('app');
   const video = stage.querySelector('video');
   const skip = document.getElementById('whale-skip');
   const resume = document.getElementById('whale-resume');
@@ -25,7 +26,7 @@ const WhaleEvent = (() => {
     }).then(blob => {
       if (preparation === item && blob.size) item.url = URL.createObjectURL(blob);
     }).catch(() => {
-      // Retry on NEXT if the background download failed.
+      // Retry on the win if the background download failed.
       if (preparation === item) preparation = null;
     });
     return item;
@@ -38,14 +39,15 @@ const WhaleEvent = (() => {
     preparation = null;
   }
 
-  function play(openChapter) {
+  function play(onComplete) {
     if (running) return;
     running = true;
     const item = prepare();
     let leaving = false;
-    let frame, deadline, dismiss;
+    let deadline, dismiss;
     const events = new AbortController();
     const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal });
+    app.inert = true;
     stage.hidden = false;
     resume.hidden = true;
     skip.hidden = true;
@@ -57,22 +59,18 @@ const WhaleEvent = (() => {
       events.abort();
       clearTimeout(deadline);
       clearTimeout(dismiss);
-      cancelAnimationFrame(frame);
       const fade = stage.classList.contains('show-film') ? fadeMs : 0;
-      openChapter();
-      const levels = document.getElementById('screen-levels');
-      levels.inert = true;
+      video.pause();
       stage.classList.add('handoff');
       setTimeout(() => {
-        video.pause();
         video.removeAttribute('src');
         video.load();
         release();
         stage.hidden = true;
         stage.classList.remove('show-film', 'handoff', 'waiting');
-        levels.inert = false;
+        app.inert = false;
         running = false;
-        GameSettings.startMenuMusic();
+        onComplete();
       }, fade);
     }
 
@@ -98,17 +96,16 @@ const WhaleEvent = (() => {
       resume.hidden = true;
       skip.hidden = true;
       waitForPlayback();
-      // Call play within the NEXT gesture when the clip is already downloaded.
+      // A win is not a tap. If the browser blocks sound, keep the story moving.
       video.play().catch(error => {
+        if (leaving || document.hidden) return;
+        if (error.name === 'NotAllowedError' && !video.muted) {
+          video.muted = true;
+          return start();
+        }
         if (error.name === 'NotAllowedError' || error.name === 'AbortError') promptResume();
         else finish();
       });
-    }
-
-    function watchTail() {
-      if (leaving) return;
-      if (video.currentTime >= video.duration - fadeMs / 1000) return finish();
-      frame = requestAnimationFrame(watchTail);
     }
 
     listen(video, 'playing', () => {
@@ -116,17 +113,19 @@ const WhaleEvent = (() => {
       stage.classList.remove('waiting');
       stage.classList.add('show-film');
       resume.hidden = true;
-      cancelAnimationFrame(frame);
-      watchTail();
     });
     listen(video, 'waiting', waitForPlayback);
     listen(video, 'pause', () => { if (!video.ended) promptResume(); });
     listen(video, 'ended', finish);
     listen(video, 'error', finish);
-    listen(resume, 'click', start);
+    listen(resume, 'click', () => {
+      video.muted = !GameSettings.get('music');
+      start();
+    });
     listen(skip, 'click', finish);
     listen(stage, 'click', event => {
       if (event.target !== stage && event.target !== video) return;
+      if (video.muted && GameSettings.get('music')) video.muted = false;
       skip.hidden = false;
       clearTimeout(dismiss);
       dismiss = setTimeout(() => { if (resume.hidden) skip.hidden = true; }, 3000);
