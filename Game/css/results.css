@@ -1,0 +1,172 @@
+/* Coordinates scale uniformly with the safe portrait viewport. */
+#overlay-win {
+  --top-inset: var(--safe-start, env(safe-area-inset-top, 0px));
+  --result-unit: min(calc(600px / 709), calc(100 * var(--pw) / 709),
+                    calc((100 * var(--ph) - var(--top-inset) - var(--safe-end)) / 1080));
+  padding: var(--top-inset) 0 var(--safe-end);
+  background: rgba(0,27,45,.518);
+  overflow: hidden;
+  animation: clear-dim .22s ease-out backwards;
+}
+.clear-scene {
+  position: relative;
+  flex: none;
+  width: calc(709 * var(--result-unit));
+  height: calc(1337 * var(--result-unit));
+  animation: clear-in .33s cubic-bezier(.2,.85,.28,1.28) backwards;
+}
+.clear-sprite, .clear-action, .clear-level {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+}
+.clear-sprite {
+  background-image: url("../img/bay/results.webp");
+  background-repeat: no-repeat;
+}
+.clear-level {
+  display: flex;
+  align-items: baseline;
+  font: 700 calc(58 * var(--result-unit))/1 'Bay Cards', Fredoka, sans-serif;
+  color: #003b67;
+  letter-spacing: -.025em;
+}
+.clear-level::before {
+  content: "LV";
+  font: 700 calc(38 * var(--result-unit))/1 Fredoka, sans-serif;
+  transform: translateY(-.14em) rotate(-4deg);
+  margin-right: .06em;
+  letter-spacing: -.035em;
+}
+.clear-action {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform .1s;
+}
+.clear-action::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%,-50%);
+}
+.clear-action:focus-visible {outline: 3px solid #014861; outline-offset: 2px}
+.clear-action:active {transform: translateY(2px) scale(.94)}
+.clear-perfect, .clear-nice {animation: clear-title .38s .13s ease-out backwards}
+.clear-star {animation: clear-seat .39s var(--land) ease-out backwards}
+.clear-star::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 6%;
+  width: 28%;
+  height: 30%;
+  background: #fffefa;
+  clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  opacity: 0;
+  animation: clear-glint .34s calc(var(--land) + .22s) ease-out;
+}
+.clear-glow, .clear-rays {
+  transform-origin: center 95%;
+  animation: clear-beam .86s calc(var(--splash) - .12s) ease-out backwards;
+}
+.clear-glow {transform-origin: center 41%}
+.clear-waveL, .clear-waveR {
+  transform-origin: center top;
+  animation: clear-surge .89s var(--splash) ease-out backwards;
+}
+.clear-waveL {--dx: -4%; --dy: 27%}
+.clear-waveR {--dx: -15%; --dy: 34%}
+.clear-crestL, .clear-crestR {
+  transform-origin: left bottom;
+  animation: clear-arch .64s calc(var(--splash) + .32s) ease-out backwards;
+}
+.clear-crestR {transform-origin: right bottom}
+.clear-foamL, .clear-foamR, .clear-bubble1, .clear-bubble2, .clear-bubble3, .clear-bubble4 {
+  animation: clear-float .95s var(--splash) ease-out backwards;
+}
+.clear-foamL {--dx: 64%; --dy: 61%}
+.clear-foamR {--dx: -75%; --dy: 149%}
+.clear-bubble1 {--dx: 9%; --dy: 113%}
+.clear-bubble2 {--dx: 0%; --dy: 71%}
+.clear-bubble3 {--dx: 9%; --dy: 75%; animation-delay: calc(var(--splash) + .24s)}
+.clear-bubble4 {--dx: 25%; --dy: 85%}
+@keyframes clear-dim {from {background-color: transparent}}
+@keyframes clear-in {
+  from {opacity: 0; transform: translateY(3%) scale(.89)}
+  60% {opacity: 1}
+}
+@keyframes clear-title {
+  from {opacity: 0; transform: scale(.78)}
+  65% {transform: scale(1.045)}
+}
+@keyframes clear-seat {
+  from {opacity: 0; transform: translateY(-24%) rotate(-9deg) scale(1.4)}
+  45% {opacity: 1}
+  58% {transform: translateY(3%) scale(.89)}
+  81% {transform: scale(1.055)}
+}
+@keyframes clear-glint {
+  0% {opacity: 0; transform: scale(.3) rotate(-45deg)}
+  32% {opacity: 1}
+  100% {opacity: 0; transform: scale(1.15) rotate(18deg)}
+}
+@keyframes clear-beam {
+  from {opacity: 0; transform: scale(.56)}
+  68% {opacity: 1; transform: scale(1.09)}
+}
+@keyframes clear-surge {
+  from {opacity: 0; transform: translateY(13%) scale(.25)}
+  29%, 38% {opacity: 1; transform: translate(var(--dx),var(--dy)) scale(.83,.62)}
+  74% {transform: scale(1.025,1.04)}
+}
+/* Climb outside the lettering before curling over the top of the paper. */
+@keyframes clear-arch {
+  from {opacity: 0; transform: scale(.18,.25)}
+  40% {opacity: 1; transform: scale(.36,.96)}
+  79% {transform: scale(1.04,1.02)}
+}
+@keyframes clear-float {
+  from {opacity: 0; transform: translateY(120%) scale(.35)}
+  28% {opacity: 1; transform: translate(var(--dx),var(--dy)) scale(.84)}
+  83% {transform: translateY(-4%) scale(1.03)}
+}
+@media (prefers-reduced-motion: reduce) {
+  #overlay-win, .clear-scene, .clear-sprite, .clear-star::after {animation: none}
+}
+.clear-fallback .clear-paper {
+  background: #ffebcf;
+  clip-path: polygon(6% 7%,94% 6%,91% 94%,8% 94%);
+}
+.clear-fallback .clear-perfect, .clear-fallback .clear-nice {
+  text-align: center;
+  font: 700 calc(90 * var(--result-unit))/1 Fredoka, sans-serif;
+  color: #005666;
+}
+.clear-fallback .clear-socket::after, .clear-fallback .clear-star::after {
+  content: '★';
+  display: block;
+  position: static;
+  clip-path: none;
+  background: none;
+  width: 100%;
+  opacity: 1;
+  text-align: center;
+  font: calc(110 * var(--result-unit))/1 sans-serif;
+  color: #daa879;
+}
+.clear-fallback .clear-star::after {color: #00d8ee}
+.clear-fallback button {
+  background: #0068ed;
+  color: white;
+  font: 700 calc(27 * var(--result-unit))/1 Fredoka, sans-serif;
+}

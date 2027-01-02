@@ -340,6 +340,12 @@
     stopLoadingAnimation();
     // Start the transition on this tap even if iOS is still resuming audio.
     void unlockAudioFromGesture();
+    if (WhaleBay.preview && new URLSearchParams(location.search).get('results') === '1') {
+      showScreen(null);
+      appEl.classList.remove('screen-hidden');
+      window.CutRope.previewResults();
+      return;
+    }
     showLevelSelect();
   }
 

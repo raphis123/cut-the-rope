@@ -14,7 +14,6 @@
   const overlayLose = document.getElementById('overlay-lose');
   const overlayPause = document.getElementById('overlay-pause');
   const overlayConfirm = document.getElementById('overlay-confirm');
-  const winStarsEl = document.getElementById('win-stars');
 
   let confirmCallback = null;
 
@@ -326,40 +325,19 @@
       GameSettings.vibrate(80);
     }
 
-    winStarsEl.innerHTML = '';
-    for (let i = 0; i < totalStars; i++) {
-      const slot = document.createElement('span');
-      slot.className = 'win-star-slot';
-
-      const back = document.createElement('img');
-      back.className = 'win-star-img win-star-back';
-      back.src = HUD_STAR_BACK_SRC;
-      back.alt = '';
-      back.setAttribute('aria-hidden', 'true');
-      slot.appendChild(back);
-
-      const front = document.createElement('img');
-      front.className = 'win-star-img win-star-front' + (i < earnedForDisplay ? ' is-earned' : '');
-      front.src = HUD_STAR_FRONT_SRC;
-      front.alt = '';
-      front.setAttribute('aria-hidden', 'true');
-      slot.appendChild(front);
-
-      winStarsEl.appendChild(slot);
-    }
-
-    document.getElementById('btn-next').style.display =
-      currentLevel + 1 < levelCount ? 'block' : 'none';
-
     updateHudButtons();
     winTimeoutId = setTimeout(() => {
       winTimeoutId = null;
       if (gameState !== 'celebrating') return;
       gameState = 'won';
-      showOverlay(overlayWin);
-      updateHudButtons();
       stopGameLoop();
-    }, 3000);
+      ClearResults.show({
+        level: levelId, total: totalStars, earned: earnedForDisplay,
+        retry: () => loadLevel(currentLevel),
+        next: currentLevel + 1 < levelCount ? () => loadLevel(currentLevel + 1) : null,
+        levels: leaveToLevelSelect
+      });
+    }, 950); // Allow the bite and final HUD flight to finish before the reveal.
   }
 
   function onLose() {
@@ -672,20 +650,7 @@
     loadLevel(currentLevel);
   });
 
-  document.getElementById('btn-win-menu').addEventListener('click', exitToMenu);
   document.getElementById('btn-lose-menu').addEventListener('click', exitToMenu);
-
-  document.getElementById('btn-next').addEventListener('click', () => {
-    hideOverlay(overlayWin);
-    clearHudStarFlights();
-    loadLevel(currentLevel + 1);
-  });
-
-  document.getElementById('btn-retry-win').addEventListener('click', () => {
-    hideOverlay(overlayWin);
-    clearHudStarFlights();
-    loadLevel(currentLevel);
-  });
 
   document.getElementById('btn-retry-lose').addEventListener('click', () => {
     hideOverlay(overlayLose);
@@ -727,6 +692,30 @@
     },
     enterGame(index) {
       enterGame(index);
+    },
+    // Review-only route: keep real levels, progress and victory detection untouched.
+    previewResults() {
+      if (!WhaleBay.preview) return;
+      loadLevel(4);
+      stopGameLoop();
+      gameState = 'won';
+      // Present the finished board, not the untouched starting puzzle.
+      world.candy.collected = true;
+      world.stars = [];
+      world.ropes = [];
+      updateHudButtons();
+      Renderer.drawWorld(world, null);
+      const examples = [[2, 3], [3, 3], [3, 5], [5, 5], [1, 1], [1, 2], [4, 4]];
+      function play(i) {
+        const [earned, total] = examples[i];
+        updateStarsHUD(earned, total);
+        ClearResults.show({
+          level: LEVELS[currentLevel].id, earned, total,
+          retry: () => play(i), next: () => play((i + 1) % examples.length),
+          levels: leaveToLevelSelect
+        });
+      }
+      play(0);
     },
     exitToMenu() {
       exitToMenu();

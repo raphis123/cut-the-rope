@@ -25,12 +25,13 @@
   <script src="js/portrait.js?v=dtPortrait2"></script>
   <link rel="preload" href="fonts/bay-cards.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="css/fonts.css?v=20260729b">
-  <link rel="stylesheet" href="css/game.css?v=dtPortrait2">
+  <link rel="stylesheet" href="css/game.css?v=clear1">
   <link rel="stylesheet" href="css/screens.css?v=select1">
   <link rel="stylesheet" href="css/background.css?v=dtPortrait2">
   <link rel="stylesheet" href="css/typography.css?v=20260729b">
   <link rel="stylesheet" href="css/lab.css?v=dtPortrait2">
   <link rel="stylesheet" href="css/bay.css?v=bay20r1">
+  <link rel="stylesheet" href="css/results.css?v=clear1">
 </head>
 <body>
   <div id="bitda-intro" style="position:fixed;inset:0;display:grid;place-items:center;z-index:999999;background:#03182f;overflow:hidden;animation:bitda-end .01s 3s forwards"><svg role="img" aria-label="BITDA Studio" viewBox="0 0 513 454" style="width:min(100%,calc(113 * var(--ph)));height:auto"></svg></div>
@@ -280,19 +281,7 @@
       </div>
     </div>
 
-    <div id="overlay-win" class="overlay hidden">
-      <div class="panel panel-small panel-cartoon panel-win">
-        <div class="panel-icon panel-icon-art" aria-hidden="true">
-          <div class="result-badge result-win result-win-art">
-            <img class="result-win-candy" src="img/ui/common/loading_low_candy01.webp" alt="" />
-          </div>
-        </div>
-        <div class="win-stars" id="win-stars"></div>
-        <button id="btn-next" class="btn-primary">Next Level</button>
-        <button id="btn-retry-win" class="btn-secondary">Retry</button>
-        <button id="btn-win-menu" class="btn-secondary">Main Menu</button>
-      </div>
-    </div>
+    <div id="overlay-win" class="overlay hidden" role="dialog" aria-modal="true"></div>
 
     <div id="overlay-lose" class="overlay hidden">
       <div class="panel panel-small panel-cartoon panel-lose">
@@ -314,8 +303,9 @@
   <script src="js/physics.js?v=20261228main20r6"></script>
   <script src="js/bay.js?v=bay20r1"></script>
   <script src="js/renderer.js?v=bay20r1"></script>
-  <script src="js/game.js?v=select1"></script>
-  <script src="js/screens.js?v=select1"></script>
+  <script src="js/results.js?v=clear1"></script>
+  <script src="js/game.js?v=clear1"></script>
+  <script src="js/screens.js?v=clear1"></script>
   <script src="js/lab.js?v=dtPortrait2"></script>
 </body>
 </html>
