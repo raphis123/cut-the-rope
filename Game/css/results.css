@@ -80,17 +80,24 @@
   animation: clear-beam .86s calc(var(--splash) - .12s) ease-out backwards;
 }
 .clear-glow {transform-origin: center 41%}
-.clear-waveL, .clear-waveR {
-  transform-origin: center top;
-  animation: clear-surge .89s var(--splash) ease-out backwards;
+.clear-waveL, .clear-waveR, .clear-crestL, .clear-crestR {
+  --rise: var(--splash);
+  --motion: clear-surge;
+  animation: var(--motion) .92s var(--rise) cubic-bezier(.2,.67,.3,1.11) backwards,
+             clear-water-in .56s var(--rise) cubic-bezier(.4,0,.32,1) backwards;
 }
-.clear-waveL {--dx: -4%; --dy: 27%}
-.clear-waveR {--dx: -15%; --dy: 34%}
+/* Keep the foot of each wave at the paper edge as the foam rises. */
+.clear-waveL {transform-origin: 58% 94%; --tilt: 5deg}
+.clear-waveR {transform-origin: 26% 94%; --tilt: -5deg; --rise: calc(var(--splash) + 45ms)}
 .clear-crestL, .clear-crestR {
-  transform-origin: left bottom;
-  animation: clear-arch .64s calc(var(--splash) + .32s) ease-out backwards;
+  --motion: clear-arch;
+  --rise: calc(var(--splash) + 330ms);
+  /* Soften the atlas cut while the foam in front is still translucent. */
+  -webkit-mask-image: linear-gradient(#000 90%, transparent);
+  mask-image: linear-gradient(#000 90%, transparent);
 }
-.clear-crestR {transform-origin: right bottom}
+.clear-crestL {transform-origin: 18% bottom; --tilt: -10deg}
+.clear-crestR {transform-origin: 77% bottom; --tilt: 10deg; --rise: calc(var(--splash) + 375ms)}
 .clear-foamL, .clear-foamR, .clear-bubble1, .clear-bubble2, .clear-bubble3, .clear-bubble4 {
   animation: clear-float .95s var(--splash) ease-out backwards;
 }
@@ -124,16 +131,29 @@
   from {opacity: 0; transform: scale(.56)}
   68% {opacity: 1; transform: scale(1.09)}
 }
+@keyframes clear-water-in {
+  from {opacity: 0}
+  to {opacity: 1}
+}
 @keyframes clear-surge {
-  from {opacity: 0; transform: translateY(13%) scale(.25)}
-  29%, 38% {opacity: 1; transform: translate(var(--dx),var(--dy)) scale(.83,.62)}
-  74% {transform: scale(1.025,1.04)}
+  from {transform: rotate(var(--tilt)) scale(.56,.36)}
+  to {transform: rotate(0deg) scale(1)}
 }
 /* Climb outside the lettering before curling over the top of the paper. */
 @keyframes clear-arch {
-  from {opacity: 0; transform: scale(.18,.25)}
-  40% {opacity: 1; transform: scale(.36,.96)}
-  79% {transform: scale(1.04,1.02)}
+  from {
+    transform: rotate(var(--tilt)) scale(.18,.25);
+    animation-timing-function: cubic-bezier(.28,.4,.64,.77);
+  }
+  27% {
+    transform: rotate(var(--tilt)) scale(.38,.77);
+    animation-timing-function: cubic-bezier(.3,.32,.64,.77);
+  }
+  51% {
+    transform: rotate(calc(var(--tilt) * .62)) scale(.68,.97);
+    animation-timing-function: cubic-bezier(.26,.43,.4,1.09);
+  }
+  to {transform: rotate(0deg) scale(1)}
 }
 @keyframes clear-float {
   from {opacity: 0; transform: translateY(120%) scale(.35)}

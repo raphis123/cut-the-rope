@@ -64,10 +64,10 @@ const ClearResults = (() => {
   }
 
   function addWaves(scene) {
-    // Rise and peak are successive poses of the same splash.
+    // Paint the foreground foam last so it covers the cut ends of both crests.
     const waves = [
-      ['waveL', 0, 472], ['waveR', 586, 494],
       ['crestL', 35, 286], ['crestR', 516, 310],
+      ['waveL', 0, 472], ['waveR', 586, 494],
       ['foamL', 11, 450], ['foamR', 653, 466],
       ['bubble1', 89, 260], ['bubble2', 125, 226],
       ['bubble3', 454, 298], ['bubble4', 507, 219]
