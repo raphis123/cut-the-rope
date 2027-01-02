@@ -25,7 +25,7 @@
   <script src="js/portrait.js?v=dtPortrait2"></script>
   <link rel="preload" href="fonts/bay-cards.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="css/fonts.css?v=20260729b">
-  <link rel="stylesheet" href="css/game.css?v=clear1">
+  <link rel="stylesheet" href="css/game.css?v=retry1">
   <link rel="stylesheet" href="css/screens.css?v=select1">
   <link rel="stylesheet" href="css/background.css?v=dtPortrait2">
   <link rel="stylesheet" href="css/typography.css?v=20260729b">
@@ -283,17 +283,16 @@
 
     <div id="overlay-win" class="overlay hidden" role="dialog" aria-modal="true"></div>
 
-    <div id="overlay-lose" class="overlay hidden">
-      <div class="panel panel-small panel-cartoon panel-lose">
-        <div class="panel-icon panel-icon-art" aria-hidden="true">
-          <div class="result-badge result-lose">
-            <img class="result-win-candy result-lose-candy" src="img/ui/common/result_defeat_candy.webp" alt="" />
-          </div>
-        </div>
-        <h2>Oops!</h2>
-        <p class="subtitle subtitle-sm">The candy didn't reach Om Nom…</p>
-        <button id="btn-retry-lose" class="btn-primary">Try Again</button>
-        <button id="btn-lose-menu" class="btn-secondary">Main Menu</button>
+    <div id="overlay-lose" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Oops!">
+      <div class="retry-scene">
+        <span class="retry-sprite retry-paper" aria-hidden="true"></span>
+        <span class="retry-sprite retry-left" aria-hidden="true"></span>
+        <span class="retry-sprite retry-right" aria-hidden="true"></span>
+        <span class="retry-sprite retry-chip chip-large" aria-hidden="true"></span>
+        <span class="retry-sprite retry-chip chip-medium" aria-hidden="true"></span>
+        <span class="retry-sprite retry-chip chip-small" aria-hidden="true"></span>
+        <button id="btn-retry-lose" type="button" class="retry-sprite retry-btn">Try Again</button>
+        <button id="btn-lose-menu" type="button" class="retry-sprite retry-btn">Main Menu</button>
       </div>
     </div>
   </div>
@@ -304,8 +303,8 @@
   <script src="js/bay.js?v=bay20r1"></script>
   <script src="js/renderer.js?v=bay20r1"></script>
   <script src="js/results.js?v=clear1"></script>
-  <script src="js/game.js?v=clear1"></script>
-  <script src="js/screens.js?v=clear1"></script>
+  <script src="js/game.js?v=retry1"></script>
+  <script src="js/screens.js?v=retry1"></script>
   <script src="js/lab.js?v=dtPortrait2"></script>
 </body>
 </html>

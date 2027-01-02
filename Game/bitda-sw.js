@@ -1,5 +1,5 @@
 const prefix='bitda:'+self.registration.scope+':';
-const version=prefix+'20270102.clear1';
+const version=prefix+'20270102.retry1';
 const assets=[
   './img/bay/results.webp', './css/results.css', './js/results.js',
   './css/bay.css', './js/bay.js',
@@ -89,7 +89,7 @@ const assets=[
   './img/ui/common/loading_low_candy01.webp',
   './img/ui/common/loading_low_star01.webp',
   './img/ui/common/main_logo01.webp',
-  './img/ui/common/result_defeat_candy.webp',
+  './img/bay/retry.webp',
   './img/ui/menu/level_star.png',
   './img/ui/menu/level_star_back.png',
   './index.html',
@@ -118,7 +118,7 @@ self.addEventListener('activate',event=>{
     // Refresh only explicitly requested Relay test sessions still running the old app.
     for(const client of await self.clients.matchAll({type:"window"})){
       const url=new URL(client.url);
-      if(old.length && client.frameType !== "nested" && url.href.startsWith(base) && ["relay10","slope10","pendulum10","arc10","arc15","arc20","lab30","arc31","drop31","drop35","mix40","roll40","beam40","feel40","main20","main20r2","main20r3","main20r4","main20r5","main20r6","dtTitle1","dtTitle2","dtPortrait1","dtPortrait2","bay1","bay2","bay20r1","select1","clear1"].includes(url.searchParams.get("v")))
+      if(old.length && client.frameType !== "nested" && url.href.startsWith(base) && ["relay10","slope10","pendulum10","arc10","arc15","arc20","lab30","arc31","drop31","drop35","mix40","roll40","beam40","feel40","main20","main20r2","main20r3","main20r4","main20r5","main20r6","dtTitle1","dtTitle2","dtPortrait1","dtPortrait2","bay1","bay2","bay20r1","select1","clear1","retry1"].includes(url.searchParams.get("v")))
         void client.navigate(client.url).catch(()=>{});
     }
   })());

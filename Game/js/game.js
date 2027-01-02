@@ -34,6 +34,7 @@
   let loseCelebrating = false;
   let winTimeoutId = null;
   let loseTimeoutId = null;
+  const RETRY_DELAY_MS = 950;
   let hudStarFlightLayer = null;
   let hudDisplayedStars = 0;
   let hudPendingStars = 0;
@@ -48,6 +49,9 @@
   const btnMenu = document.getElementById('btn-menu');
 
   Renderer.init(canvas);
+  void GameAssetLoader.loadImage('img/bay/retry.webp').then(img => {
+    if (img) overlayLose.classList.add('retry-ready');
+  });
 
   function ensureHudStarFlightLayer() {
     if (hudStarFlightLayer && document.body.contains(hudStarFlightLayer)) return hudStarFlightLayer;
@@ -358,7 +362,7 @@
       showOverlay(overlayLose);
       updateHudButtons();
       stopGameLoop();
-    }, 3000);
+    }, RETRY_DELAY_MS); // Let the candy disappear before offering a retry.
   }
 
   function shouldRunGameLoop() {
@@ -650,12 +654,12 @@
     loadLevel(currentLevel);
   });
 
-  document.getElementById('btn-lose-menu').addEventListener('click', exitToMenu);
+  document.getElementById('btn-lose-menu').addEventListener('click', () => {
+    if (gameState === 'lost') exitToMenu();
+  });
 
   document.getElementById('btn-retry-lose').addEventListener('click', () => {
-    hideOverlay(overlayLose);
-    clearHudStarFlights();
-    loadLevel(currentLevel);
+    if (gameState === 'lost') enterGame(currentLevel);
   });
 
   /**
@@ -694,17 +698,24 @@
       enterGame(index);
     },
     // Review-only route: keep real levels, progress and victory detection untouched.
-    previewResults() {
+    previewResults(mode) {
       if (!WhaleBay.preview) return;
       loadLevel(4);
       stopGameLoop();
-      gameState = 'won';
-      // Present the finished board, not the untouched starting puzzle.
+      gameState = mode === 'retry' ? 'lost' : 'won';
+      // Present the finished board with the same character pose as the actual result.
       world.candy.collected = true;
       world.stars = [];
       world.ropes = [];
+      if (mode === 'retry') {
+        Object.assign(world.omNom, { sad: true, sadTime: RETRY_DELAY_MS / 1000, sadAmount: 1, slouch: 1 });
+      }
       updateHudButtons();
       Renderer.drawWorld(world, null);
+      if (mode === 'retry') {
+        showOverlay(overlayLose);
+        return;
+      }
       const examples = [[2, 3], [3, 3], [3, 5], [5, 5], [1, 1], [1, 2], [4, 4]];
       function play(i) {
         const [earned, total] = examples[i];

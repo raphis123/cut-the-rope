@@ -269,15 +269,6 @@ html[data-turn="1"] body { transform: rotate(90deg) translateY(-100%); }
   opacity: 0.35;
 }
 
-.panel-lose {
-  background: linear-gradient(180deg, #fffef5 0%, #e8f4fc 100%);
-}
-
-.panel-lose::before {
-  background: linear-gradient(135deg, #90caf9, #b0bec5, #90caf9);
-  opacity: 0.38;
-}
-
 .panel-icon {
   font-size: 52px;
   line-height: 1;
@@ -285,127 +276,99 @@ html[data-turn="1"] body { transform: rotate(90deg) translateY(-100%); }
   filter: drop-shadow(2px 3px 0 rgba(0,0,0,0.15));
 }
 
-.panel-icon-art {
-  font-size: inherit;
-  filter: none;
-  margin-bottom: 8px;
+/* Retry artwork uses the 914 x 1721 master, centered in the safe play area. */
+#overlay-lose {
+  --top-inset: var(--safe-start, env(safe-area-inset-top, 0px));
+  --ru: min(calc(600px / 914), calc(100 * var(--pw) / 914),
+            calc((100 * var(--ph) - var(--top-inset) - var(--safe-end)) / 1280));
+  padding: var(--top-inset) 0 var(--safe-end);
+  overflow: hidden;
+  background: rgba(0,12,30,.408);
+  animation: retry-dim .2s ease-out backwards;
 }
-
-/* ── Win / lose result badges ── */
-.result-badge {
+.retry-scene {
+  flex: none;
   position: relative;
-  width: 88px;
-  height: 88px;
-  margin: 0 auto;
+  width: calc(914 * var(--ru));
+  height: calc(1721 * var(--ru));
+  animation: retry-in .26s cubic-bezier(.22,.84,.33,1.16) backwards;
 }
-
-.result-win-candy {
+.retry-sprite {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 76px;
-  height: 76px;
-  transform: translate(-50%, -50%);
-  object-fit: contain;
-  z-index: 2;
-  filter: drop-shadow(2px 3px 0 rgba(45, 52, 54, 0.14));
-}
-
-.result-lose-candy {
-  width: 114px;
-  height: 114px;
-}
-
-.result-lose {
-  animation: resultLoseSway 1.5s ease-in-out infinite;
-}
-
-
-.result-lose .result-candy-cracked {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  filter: saturate(0.45) brightness(0.95) drop-shadow(2px 3px 0 rgba(45, 52, 54, 0.15));
-  z-index: 1;
-}
-
-.result-crack {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 40px;
-  height: 40px;
-  transform: translate(-50%, -50%);
   pointer-events: none;
-  z-index: 2;
-  background:
-    linear-gradient(128deg, transparent 44%, #2d3436 44%, #2d3436 47%, transparent 47%),
-    linear-gradient(52deg, transparent 48%, #2d3436 48%, #2d3436 51%, transparent 51%),
-    linear-gradient(170deg, transparent 58%, rgba(45, 52, 54, 0.55) 58%, rgba(45, 52, 54, 0.55) 60%, transparent 60%);
+  left: calc(var(--x) * var(--ru));
+  top: calc(var(--y) * var(--ru));
+  width: calc(var(--w) * var(--ru));
+  height: calc(var(--h) * var(--ru));
+}
+.retry-ready .retry-sprite {
+  background: transparent url("../img/bay/retry.webp") no-repeat;
+  background-size: calc(1380 * var(--ru)) calc(952 * var(--ru));
+  background-position: calc(-1 * var(--sx) * var(--ru)) calc(-1 * var(--sy) * var(--ru));
+  color: transparent;
 }
 
-.result-tear {
+/* Positions in design space (x, y, w, h) and in the sprite sheet (sx, sy). */
+.retry-paper { --x:38; --y:395; --w:847; --h:945; --sx:4; --sy:4; }
+.retry-left {
+  --x:286; --y:638; --w:201; --h:263; --sx:860; --sy:250;
+  --shift:5%; --turn:4deg;
+}
+.retry-right {
+  --x:435; --y:666; --w:193; --h:238; --sx:1070; --sy:250;
+  --shift:-5%; --turn:-3deg;
+}
+.chip-large  { --x:363; --y:841; --w:100; --h:88; --sx:860; --sy:524; --delay:.14s; }
+.chip-medium { --x:433; --y:858; --w:89;  --h:82; --sx:970; --sy:524; --delay:.18s; }
+.chip-small  { --x:494; --y:867; --w:59;  --h:50; --sx:1070; --sy:524; --delay:.21s; }
+#btn-retry-lose { --x:200; --y:943; --w:514; --h:114; --sx:860; --sy:4; }
+#btn-lose-menu  { --x:201; --y:1074; --w:512; --h:110; --sx:860; --sy:128; }
+.retry-btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform .08s ease;
+}
+.retry-btn::after {
+  content: "";
   position: absolute;
-  width: 7px;
-  height: 10px;
-  border-radius: 50%;
-  background: #7ec8f0;
-  border: 1.5px solid rgba(45, 52, 54, 0.25);
-  z-index: 3;
-  animation: resultTearFall 1.6s ease-in-out infinite;
+  left: 0;
+  width: 100%;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
 }
+.retry-btn:active { transform: translateY(2px) scale(.97); }
+.retry-btn:focus-visible { outline: 3px solid #006779; outline-offset: 2px; }
 
-.result-tear.tl {
-  left: 22px;
-  top: 28px;
+/* Preserve both actions even when the image fails to load. */
+#overlay-lose:not(.retry-ready) .retry-paper {
+  background: #ffebcd;
+  clip-path: polygon(8% 9%, 91% 9%, 90% 88%, 9% 88%);
+  color: #005760;
+  text-align: center;
+  font: 700 calc(108 * var(--ru))/1 Fredoka, sans-serif;
+  padding-top: calc(250 * var(--ru));
 }
-
-.result-tear.tr {
-  right: 22px;
-  top: 28px;
-  animation-delay: 0.35s;
+#overlay-lose:not(.retry-ready) .retry-paper::before { content: 'Oops!'; }
+#overlay-lose:not(.retry-ready) .retry-btn {
+  background: #1465de;
+  border-radius: 10px;
+  color: white;
+  font: 700 calc(48 * var(--ru))/1 Fredoka, sans-serif;
 }
+#overlay-lose:not(.retry-ready) #btn-lose-menu { background: #40739b; }
 
-.result-sigh {
-  position: absolute;
-  left: 50%;
-  top: -4px;
-  transform: translateX(-50%);
-  font-family: 'Fredoka', sans-serif;
-  font-size: 22px;
-  font-weight: 600;
-  color: #7ec8f0;
-  letter-spacing: 2px;
-  z-index: 3;
-  animation: resultSighFloat 1.8s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes resultLoseSway {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  25% { transform: rotate(-4deg) translateY(2px); }
-  75% { transform: rotate(4deg) translateY(2px); }
-}
-
-@keyframes resultGlowPulse {
-  0%, 100% { transform: scale(1); opacity: 0.85; }
-  50% { transform: scale(1.12); opacity: 1; }
-}
-
-@keyframes resultSparkPop {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.35); opacity: 0.65; }
-}
-
-@keyframes resultTearFall {
-  0%, 100% { transform: translateY(0); opacity: 1; }
-  50% { transform: translateY(8px); opacity: 0.45; }
-}
-
-@keyframes resultSighFloat {
-  0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.75; }
-  50% { transform: translateX(-50%) translateY(-4px); opacity: 1; }
+.retry-left, .retry-right { animation: retry-split .24s .1s ease-out backwards; }
+.retry-chip { animation: retry-fall .27s var(--delay) ease-out backwards; }
+@keyframes retry-dim { from { background-color: transparent; } }
+@keyframes retry-in { from { opacity: 0; transform: scale(.93); } }
+@keyframes retry-split { from { transform: translateX(var(--shift)) rotate(var(--turn)); } }
+@keyframes retry-fall {
+  from { opacity: 0; transform: translateY(-48%) rotate(-10deg); }
+  70% { opacity: 1; transform: translateY(4%); }
 }
 
 @keyframes popIn {
@@ -658,9 +621,9 @@ html[data-turn="1"] body { transform: rotate(90deg) translateY(-100%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .result-lose,
-  .result-tear,
-  .result-sigh {
+  #overlay-lose,
+  .retry-scene,
+  .retry-sprite {
     animation: none !important;
   }
 }
