@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="css/lab.css?v=dtPortrait2">
   <link rel="stylesheet" href="css/bay.css?v=bay20r1">
   <link rel="stylesheet" href="css/menu.css?v=menu1">
+  <link rel="stylesheet" href="css/whale-event.css?v=whale1">
   <link rel="stylesheet" href="css/results.css?v=clear1">
 </head>
 <body>
@@ -179,6 +180,13 @@
     </div>
   </section>
 
+  <section id="whale-event" role="dialog" aria-label="Whale Bay" aria-modal="true" tabindex="-1" hidden>
+    <video playsinline webkit-playsinline preload="none" disablepictureinpicture aria-label="Whale Bay chapter ending"></video>
+    <span class="film-loading" role="status">Loading…</span>
+    <button id="whale-resume" type="button" hidden>▶ Play</button>
+    <button id="whale-skip" type="button" hidden>Skip ›</button>
+  </section>
+
   <!-- Game -->
   <div id="app" class="screen-hidden">
     <header class="hud">
@@ -223,8 +231,9 @@
   <script src="js/bay.js?v=bay20r1"></script>
   <script src="js/renderer.js?v=bay20r1"></script>
   <script src="js/results.js?v=clear1"></script>
-  <script src="js/game.js?v=menu1"></script>
-  <script src="js/screens.js?v=menu1"></script>
+  <script src="js/whale-event.js?v=whale1"></script>
+  <script src="js/game.js?v=whale1"></script>
+  <script src="js/screens.js?v=whale1"></script>
   <script src="js/lab.js?v=dtPortrait2"></script>
 </body>
 </html>

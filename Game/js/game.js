@@ -16,8 +16,8 @@
   let world = null;
   let currentLevel = 0;
   // The review link is session-only. Never unlock or overwrite campaign saves.
-  const levelCount = WhaleBay.preview ? WhaleBay.count : LEVELS.length;
-  const progress = WhaleBay.preview ? { unlocked: levelCount, stars: {} } : loadProgress();
+  const levelCount = WhaleBay.preview ? Math.min(WhaleBay.count * 2, LEVELS.length) : LEVELS.length;
+  const progress = WhaleBay.preview ? { unlocked: WhaleBay.count, stars: {} } : loadProgress();
   let gameState = 'menu';
   let lastTime = 0;
   let physicsRemainder = 0;
@@ -194,6 +194,8 @@
     clearHudStarFlights();
     currentLevel = index;
     const level = LEVELS[index];
+    if (level.id === WhaleEvent.level) WhaleEvent.prepare();
+    else WhaleEvent.release();
     const app = document.getElementById('app');
     const bay = WhaleBay.applies(index);
     levelNumEl.textContent = level.id;
@@ -266,6 +268,7 @@
   }
 
   function leaveToLevelSelect() {
+    WhaleEvent.release();
     hideAllGameOverlays();
     gameState = 'menu';
     stopGameLoop();
@@ -277,6 +280,35 @@
       GameSettings.play('exitGame');
     }
     if (window.GameScreens) GameScreens.showLevelSelect(currentLevel);
+  }
+
+  function nextAfterClear() {
+    if (gameState !== 'won') return;
+    const next = currentLevel + 1;
+    if (LEVELS[currentLevel].id !== WhaleEvent.level) {
+      loadLevel(next);
+      return;
+    }
+    // Progress was committed at the win. Only NEXT plays the chapter ending.
+    gameState = 'event';
+    GameSettings.stopMusic();
+    document.getElementById('app').inert = true;
+    WhaleEvent.play(() => {
+      hideAllGameOverlays();
+      clearHudStarFlights();
+      world = null;
+      gameState = 'menu';
+      GameScreens.showLevelSelect(next, { silent: true });
+    });
+  }
+
+  function showClear(level, total, earned) {
+    ClearResults.show({
+      level, total, earned,
+      retry: () => loadLevel(currentLevel),
+      next: currentLevel + 1 < levelCount ? nextAfterClear : null,
+      levels: leaveToLevelSelect
+    });
   }
 
   function onWin(starsCollected) {
@@ -305,12 +337,7 @@
       if (gameState !== 'celebrating') return;
       gameState = 'won';
       stopGameLoop();
-      ClearResults.show({
-        level: levelId, total: totalStars, earned: earnedForDisplay,
-        retry: () => loadLevel(currentLevel),
-        next: currentLevel + 1 < levelCount ? () => loadLevel(currentLevel + 1) : null,
-        levels: leaveToLevelSelect
-      });
+      showClear(levelId, totalStars, earnedForDisplay);
     }, 950); // Allow the bite and final HUD flight to finish before the reveal.
   }
 
@@ -564,6 +591,7 @@
   }
 
   function exitToMenu() {
+    WhaleEvent.release();
     clearPendingOverlays();
     gameState = 'menu';
     winCelebrating = false;
@@ -637,7 +665,7 @@
     // Review-only route: keep real levels, progress and victory detection untouched.
     previewResults(mode) {
       if (!WhaleBay.preview) return;
-      loadLevel(4);
+      loadLevel(mode === 'whale' ? WhaleEvent.level - 1 : 4);
       stopGameLoop();
       gameState = mode === 'retry' ? 'lost' : 'won';
       // Present the finished board with the same character pose as the actual result.
@@ -651,6 +679,15 @@
       Renderer.drawWorld(world, null);
       if (mode === 'retry') {
         showOverlay(overlayLose);
+        return;
+      }
+      if (mode === 'whale') {
+        const level = LEVELS[currentLevel];
+        const total = level.stars.length;
+        progress.unlocked = currentLevel + 2;
+        progress.stars[level.id] = total;
+        updateStarsHUD(total, total);
+        showClear(level.id, total, total);
         return;
       }
       const examples = [[2, 3], [3, 3], [3, 5], [5, 5], [1, 1], [1, 2], [4, 4]];

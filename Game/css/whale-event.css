@@ -1,0 +1,60 @@
+/* The portrait host manages device orientation. Keep the film inline,
+   with a full-height crop on phones and minimal vertical crop on tablets. */
+#whale-event {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  outline: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+#whale-event[hidden] {display: none}
+body:has(#whale-event:not([hidden])) #bitda-state {display: none}
+#whale-event::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #003e4d;
+  opacity: 0;
+  transition: opacity .14s ease-out;
+}
+#whale-event video {
+  position: absolute;
+  width: min(100%, 600px, calc(55 * var(--ph)));
+  height: 100%;
+  object-fit: cover;
+  /* Close the live stage before revealing the character in the movie. */
+  opacity: 0;
+  transition: opacity .26s .14s ease-out;
+}
+#whale-event.show-film video, #whale-event.show-film::before {opacity: 1}
+#whale-event.handoff {
+  opacity: 0;
+  transition: opacity .72s ease-in-out;
+}
+#whale-event button, #whale-event .film-loading {
+  position: relative;
+  border: 0;
+  min-height: 44px;
+  padding: 10px 19px;
+  border-radius: 24px;
+  font: 600 17px/1.2 Fredoka, sans-serif;
+  color: white;
+  background: #003348d9;
+  box-shadow: 0 2px 5px #00152538;
+  cursor: pointer;
+}
+#whale-event #whale-skip {
+  position: absolute;
+  top: calc(var(--safe-start, env(safe-area-inset-top, 0px)) + 14px);
+  right: max(16px, calc(50% - 276px));
+}
+#whale-event .film-loading {display: none; pointer-events: none}
+#whale-event.waiting .film-loading {
+  display: block;
+  animation: film-wait .2s .55s both;
+}
+#whale-event.handoff > :not(video) {display: none}
+@keyframes film-wait {from {opacity: 0} to {opacity: 1}}

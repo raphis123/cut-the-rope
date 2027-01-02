@@ -194,7 +194,6 @@
 
   // One board per chapter. A saved zero still means a successful clear.
   const chapterSize = 20;
-  const chapterCount = Math.ceil(menuLevels.length / chapterSize);
   const chapterName = document.getElementById('chapter-name');
   const prevChapter = document.getElementById('btn-chapter-prev');
   const nextChapter = document.getElementById('btn-chapter-next');
@@ -209,7 +208,7 @@
   }
 
   function nextPlayable(progress) {
-    if (!WhaleBay.preview) return progress.unlocked;
+    if (!WhaleBay.preview || progress.unlocked > WhaleBay.count) return progress.unlocked;
     // The sandbox unlocks all twenty, but only played levels count as cleared.
     return menuLevels.find(level => !isCleared(level.id, progress))?.id || 1;
   }
@@ -240,6 +239,9 @@
     const progress = getProgress();
     const session = CutRope.getSession();
     const current = session.state === 'paused' ? menuLevels[session.index].id : nextPlayable(progress);
+    // Expand the sandbox only after its first chapter ending.
+    const chapterCount = WhaleBay.preview && progress.unlocked <= WhaleBay.count
+      ? 1 : Math.ceil(menuLevels.length / chapterSize);
     chapter = Math.max(0, Math.min(page, chapterCount - 1));
     const start = chapter * chapterSize;
     const levels = menuLevels.slice(start, start + chapterSize);
@@ -348,7 +350,7 @@
     setDialog(settingsFromLevels ? null : screenMenu);
   }
 
-  function showLevelSelect(levelIndex = nextPlayable(getProgress()) - 1) {
+  function showLevelSelect(levelIndex = nextPlayable(getProgress()) - 1, { silent = false } = {}) {
     returnToTitle = screenLoading.classList.contains('screen-active');
     levelsBack.setAttribute('aria-label', returnToTitle ? 'Back to title' : 'Back to menu');
     const { state } = CutRope.getSession();
@@ -356,8 +358,10 @@
     showScreen(screenLevels);
     // Keep the canvas at its live size under the opaque chapter screen.
     appEl.classList.toggle('screen-hidden', state !== 'paused' && state !== 'lost');
-    if (state !== 'paused') startMenuAudio();
-    sfx('openLevels');
+    if (!silent) {
+      if (state !== 'paused') startMenuAudio();
+      sfx('openLevels');
+    }
   }
 
   function chooseLevel(index) {
@@ -427,7 +431,7 @@
       return;
     }
     const resultPreview = params.get('results');
-    if (WhaleBay.preview && (resultPreview === '1' || resultPreview === 'retry')) {
+    if (WhaleBay.preview && ['1', 'retry', 'whale'].includes(resultPreview)) {
       showScreen(null);
       appEl.classList.remove('screen-hidden');
       window.CutRope.previewResults(resultPreview);
@@ -461,7 +465,7 @@
   nextChapter.addEventListener('click', () => changeChapter(1));
   levelsBack.addEventListener('click', backFromLevels);
   window.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
+    if (event.key !== 'Escape' || event.repeat || document.querySelector('dialog[open], #whale-event:not([hidden])')) return;
     if (activeDialog === confirmDialog) cancelSwitch();
     else if (activeDialog === screenSettings) closeSettings();
     else if (activeDialog === screenMenu) closeMenu();
