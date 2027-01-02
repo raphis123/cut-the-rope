@@ -12,10 +12,6 @@
   const starsDisplay = document.getElementById('stars-display');
   const overlayWin = document.getElementById('overlay-win');
   const overlayLose = document.getElementById('overlay-lose');
-  const overlayPause = document.getElementById('overlay-pause');
-  const overlayConfirm = document.getElementById('overlay-confirm');
-
-  let confirmCallback = null;
 
   let world = null;
   let currentLevel = 0;
@@ -166,51 +162,25 @@
   function hideAllGameOverlays() {
     hideOverlay(overlayWin);
     hideOverlay(overlayLose);
-    hideOverlay(overlayPause);
-    hideOverlay(overlayConfirm);
-    confirmCallback = null;
   }
 
   function openPauseMenu() {
     if (gameState !== 'playing') return;
+    endCut();
     gameState = 'paused';
-    if (window.GameSettings) {
-      GameSettings.syncToggleUI();
-      GameSettings.play('pause');
-    }
-    overlayPause.classList.remove('hidden');
-    updateHudButtons();
     stopGameLoop();
+    updateHudButtons();
+    Renderer.drawWorld(world, null);
+    GameSettings.play('pause');
+    GameScreens.showMenu(true);
   }
 
   function resumeFromPause() {
     if (gameState !== 'paused') return;
-    hideOverlay(overlayPause);
-    hideOverlay(overlayConfirm);
-    confirmCallback = null;
     gameState = 'playing';
-    if (window.GameSettings) GameSettings.play('click');
+    GameSettings.play('click');
     updateHudButtons();
     ensureGameRunning();
-  }
-
-  function showConfirm(title, message, onYes) {
-    document.getElementById('confirm-title').textContent = title;
-    document.getElementById('confirm-message').textContent = message;
-    confirmCallback = onYes;
-    overlayConfirm.classList.remove('hidden');
-    if (window.GameSettings) GameSettings.play('click');
-  }
-
-  function closeConfirm(stay) {
-    hideOverlay(overlayConfirm);
-    if (!stay && confirmCallback) {
-      const cb = confirmCallback;
-      confirmCallback = null;
-      cb();
-    } else {
-      confirmCallback = null;
-    }
   }
 
   function getViewport(level) {
@@ -612,42 +582,7 @@
     }
   }
 
-  window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (!overlayConfirm.classList.contains('hidden')) {
-        closeConfirm(true);
-        e.preventDefault();
-      } else if (gameState === 'paused') {
-        resumeFromPause();
-        e.preventDefault();
-      }
-    }
-  });
-
-  document.getElementById('btn-menu').addEventListener('click', () => {
-    if (gameState === 'playing') openPauseMenu();
-  });
-
-  document.getElementById('btn-pause-resume').addEventListener('click', resumeFromPause);
-
-  document.getElementById('btn-pause-levels').addEventListener('click', () => {
-    showConfirm(
-      'Leave level?',
-      'Go to level select? Your progress on this attempt will be lost.',
-      leaveToLevelSelect
-    );
-  });
-
-  document.getElementById('btn-pause-menu').addEventListener('click', () => {
-    showConfirm(
-      'Return to main menu?',
-      'Are you sure you want to leave? Your progress on this attempt will be lost.',
-      exitToMenu
-    );
-  });
-
-  document.getElementById('btn-confirm-yes').addEventListener('click', () => closeConfirm(false));
-  document.getElementById('btn-confirm-no').addEventListener('click', () => closeConfirm(true));
+  btnMenu.addEventListener('click', openPauseMenu);
 
   document.getElementById('btn-restart').addEventListener('click', () => {
     if (gameState !== 'playing') return;
@@ -655,7 +590,9 @@
   });
 
   document.getElementById('btn-lose-menu').addEventListener('click', () => {
-    if (gameState === 'lost') exitToMenu();
+    if (gameState !== 'lost') return;
+    hideOverlay(overlayLose);
+    GameScreens.showMenu(true);
   });
 
   document.getElementById('btn-retry-lose').addEventListener('click', () => {
@@ -730,6 +667,13 @@
     },
     exitToMenu() {
       exitToMenu();
+    },
+    // A paused board can resume. A failed board can only be retried.
+    getSession: () => ({ state: gameState, index: currentLevel }),
+    openPauseMenu,
+    returnFromMenu() {
+      if (gameState === 'lost') showOverlay(overlayLose);
+      else resumeFromPause();
     },
     levelCount,
     getProgress: () => ({ ...progress, stars: { ...progress.stars } })

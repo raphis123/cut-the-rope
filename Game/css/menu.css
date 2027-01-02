@@ -1,0 +1,194 @@
+/* The menu and switch artwork use a 709 x 1337 master. The setting sheet
+   uses its original 445 x 863 coordinates and the same safe width. */
+.paper-dialog {
+  --top: var(--safe-start, env(safe-area-inset-top, 0px));
+  --unit: min(calc(600px / 709), calc(100 * var(--pw) / 709),
+              calc((100 * var(--ph) - var(--top) - var(--safe-end)) / 1080));
+  --u: var(--unit);
+  z-index: 600;
+  padding: var(--top) 0 var(--safe-end);
+  background: rgba(0,27,45,.518);
+  color: #006269;
+  font: 700 calc(44 * var(--u))/1 Fredoka, sans-serif;
+}
+.paper-stage {
+  position: relative;
+  flex: none;
+  width: calc(709 * var(--u));
+  height: calc(1337 * var(--u));
+  animation: paper-arrive .21s cubic-bezier(.2,.84,.33,1.12) backwards;
+}
+@keyframes paper-arrive {
+  from {opacity: 0; transform: translateY(5px) scale(.955)}
+}
+.paper-dialog button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: #fff;
+  background: #2062dc;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .08s ease-out;
+}
+.paper-dialog button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.paper-dialog button:focus-visible {outline: 3px solid #ef9440; outline-offset: 2px}
+.paper-dialog button:active {transform: translateY(1px) scale(.97)}
+.paper-art {
+  display: block;
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+.paper-sheet {
+  background: #ffebcf;
+  padding-top: calc(57 * var(--u));
+  text-align: center;
+  filter: drop-shadow(0 calc(9 * var(--unit)) calc(17 * var(--unit)) #000f20a8);
+}
+.paper-close {
+  --x: 570; --y: 335; --w: 82; --h: 80; --sx: 930; --sy: 4;
+  filter: drop-shadow(0 calc(4 * var(--unit)) calc(2 * var(--unit)) #00102c73);
+}
+.menu-art .paper-dialog .paper-art {
+  color: transparent;
+  background: transparent url("../img/bay/menu.webp") no-repeat;
+  background-size: calc(1060 * var(--u)) calc(1050 * var(--u));
+  background-position: calc(-1 * var(--sx) * var(--u)) calc(-1 * var(--sy) * var(--u));
+}
+#screen-menu .paper-sheet {--x:79; --y:363; --w:551; --h:612; --sx:4; --sy:4}
+#btn-menu-play     {--x:168; --y:535; --w:377; --h:89; --sx:572; --sy:310}
+#btn-menu-levels   {--x:169; --y:639; --w:375; --h:93; --sx:572; --sy:410}
+#btn-menu-settings {--x:168; --y:754; --w:377; --h:90; --sx:572; --sy:512}
+#btn-menu-play.start {--sy:610}
+.menu-art #btn-menu-play.start {
+  color: #fff;
+  padding: 0 0 calc(8 * var(--u)) calc(80 * var(--u));
+  font-size: calc(47 * var(--u));
+  text-shadow: 0 calc(4 * var(--u)) calc(3 * var(--u)) #002368;
+}
+.paper-total {
+  position: absolute;
+  top: calc(871 * var(--u));
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  font: 700 calc(47 * var(--u))/1.04 Fredoka, sans-serif;
+  letter-spacing: -.025em;
+}
+.paper-total span {
+  --w:168; --h:69; --sx:572; --sy:818;
+  position: static;
+  font-size: calc(37 * var(--u));
+  white-space: nowrap;
+  line-height: calc(80 * var(--u));
+}
+#menu-stars-total {
+  padding-top: calc(9 * var(--u));
+  color: #0bdffc;
+  -webkit-text-stroke: calc(2.6 * var(--u)) #004757;
+  paint-order: stroke fill;
+}
+.paper-dialog #btn-lab {
+  position: absolute;
+  top: calc(1001 * var(--u));
+  left: 39%;
+  width: 22%;
+  height: max(38px, calc(53 * var(--u)));
+  border-radius: 7px;
+  background: #113d51;
+  color: #ecfff8;
+  box-shadow: 0 2px 0 #021f38;
+  font-size: max(13px, calc(24 * var(--u)));
+}
+
+/* Keep the full row tappable. Only the thumb moves between the two tracks. */
+#screen-settings {
+  --u: calc(var(--unit) * 709 / 445);
+  background: rgba(0,19,34,.455);
+  font-size: calc(29 * var(--u));
+}
+#screen-settings .paper-stage {width: calc(445 * var(--u)); height: calc(863 * var(--u))}
+#screen-settings .paper-sheet {
+  --x:54; --y:262; --w:341; --h:287; --sx:572; --sy:4;
+  padding-top: calc(33 * var(--u));
+}
+#screen-settings .paper-close {--u:var(--unit); --x:566; --y:387}
+#screen-settings .audio-row {
+  position: absolute;
+  left: calc(68 * var(--u));
+  width: calc(313 * var(--u));
+  height: calc(70 * var(--u));
+  text-align: left;
+  font-size: calc(26 * var(--u));
+  color: #153d67;
+  background: transparent;
+}
+.audio-row[data-setting=music] {top: calc(360 * var(--u))}
+.audio-row[data-setting=sound] {top: calc(445 * var(--u))}
+.menu-art #screen-settings .audio-row {color: transparent}
+.audio-row .track {
+  --x:200; --y:12; --w:110; --h:45; --sx:930; --sy:160;
+  background: #4c7186;
+  border-radius: calc(24 * var(--u));
+}
+.audio-row.setting-on .track {
+  --w:112; --h:47; --sy:100; --y:11;
+}
+html:not(.menu-art) .audio-row.setting-on .track {
+  background-color: #085fbd;
+}
+.audio-row .knob {
+  --x:5; --y:5; --w:36; --h:36; --sx:930; --sy:220;
+  border-radius: 50%;
+  background: #ffebcc;
+  transition: transform .16s ease-out;
+}
+.audio-row.setting-on .knob {transform: translateX(calc(65 * var(--u)))}
+
+/* Switch level confirmation. Both numbers come from the actual selection. */
+#overlay-confirm .paper-sheet {
+  --x:77; --y:451; --w:554; --h:413; --sx:4; --sy:624;
+  padding-top: calc(40 * var(--u));
+}
+#overlay-confirm .paper-close {--y:415}
+#btn-confirm-no  {--x:126; --y:742; --w:220; --h:83; --sx:802; --sy:720}
+#btn-confirm-yes {--x:362; --y:743; --w:221; --h:82; --sx:572; --sy:720}
+.switch-number {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: calc(110 * var(--u));
+  height: calc(58 * var(--u));
+  top: calc(628 * var(--u));
+  font: 700 calc(64 * var(--u))/1 "Bay Cards", Fredoka, sans-serif;
+  letter-spacing: -.025em;
+  color: #004449;
+}
+.switch-number.three-digits {font-size: calc(49 * var(--u))}
+#switch-from {left: calc(194 * var(--u))}
+#switch-to {left: calc(404 * var(--u))}
+.menu-art #switch-to {color: white}
+html:not(.menu-art) #switch-from::after {
+  content: '→';
+  position: absolute;
+  left: calc(130 * var(--u));
+  font-family: Fredoka, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper-stage {animation: none}
+  .paper-dialog button, .audio-row .knob {transition: none}
+}

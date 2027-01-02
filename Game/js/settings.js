@@ -183,7 +183,7 @@
     save();
     if (key === 'music') {
       if (value && musicContext) setMusicContext(musicContext);
-      else stopMusic();
+      else stopMusic(true); // Keep the current scene for the next ON tap.
     }
     syncToggleUI();
   }
@@ -373,10 +373,10 @@
     unlockAudio();
   }
 
-  function stopMusic() {
+  function stopMusic(keepContext = false) {
     fadeToken += 1;
     clearMusicTimer();
-    musicContext = null;
+    if (!keepContext) musicContext = null;
     musicStep = 0;
     if (musicGain && audioCtx) {
       const t = now();

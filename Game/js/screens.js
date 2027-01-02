@@ -152,10 +152,28 @@
     startLoadingAnimation();
   }
 
+  // Base screens and modal dialogs are independent. Swapping dialogs never
+  // recreates a level or advances the simulation.
+  const confirmDialog = document.getElementById('overlay-confirm');
+  const menuPlay = document.getElementById('btn-menu-play');
+  let activeDialog = null;
+  let pendingLevel = null;
+
+  function setDialog(next) {
+    if (activeDialog) activeDialog.classList.remove('screen-active');
+    activeDialog = next;
+    if (next !== confirmDialog) pendingLevel = null;
+    if (next) next.classList.add('screen-active');
+    const selecting = screenLevels.classList.contains('screen-active');
+    screenLevels.inert = !!next;
+    appEl.inert = !!next || selecting;
+    if (next) next.querySelector('button').focus({ preventScroll: true });
+  }
+
   function showScreen(screen) {
-    [screenLoading, screenMenu, screenLevels, screenSettings].forEach((el) => {
-      el.classList.toggle('screen-active', el === screen);
-    });
+    screenLoading.classList.toggle('screen-active', screen === screenLoading);
+    screenLevels.classList.toggle('screen-active', screen === screenLevels);
+    setDialog(null);
   }
 
   function getProgress() {
@@ -220,7 +238,8 @@
 
   function renderChapter(page) {
     const progress = getProgress();
-    const current = nextPlayable(progress);
+    const session = CutRope.getSession();
+    const current = session.state === 'paused' ? menuLevels[session.index].id : nextPlayable(progress);
     chapter = Math.max(0, Math.min(page, chapterCount - 1));
     const start = chapter * chapterSize;
     const levels = menuLevels.slice(start, start + chapterSize);
@@ -232,7 +251,7 @@
       const locked = id > progress.unlocked;
       const done = !locked && isCleared(id, progress);
       const earned = progress.stars[id] || 0;
-      const recommended = !done && id === current;
+      const recommended = id === current && (!done || session.state === 'paused');
       const finale = id % chapterSize === 0;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -255,11 +274,12 @@
         status = 'Cleared, ' + earned + ' of ' + level.stars.length + ' stars';
       } else {
         btn.appendChild(icon('play'));
-        if (recommended) {
-          btn.classList.add('current');
-          btn.setAttribute('aria-current', 'step');
-          for (let i = 0; i < 4; i++) btn.appendChild(icon('glint'));
-        }
+      }
+      if (recommended) {
+        btn.classList.add('current');
+        btn.setAttribute('aria-current', 'step');
+        for (let i = 0; i < 4; i++) btn.appendChild(icon('glint'));
+        if (session.state === 'paused') status = 'Resume';
       }
       if (finale) {
         btn.classList.add('finale');
@@ -272,7 +292,7 @@
           return;
         }
         sfx('levelPick');
-        startGame(start + offset);
+        chooseLevel(start + offset);
       });
       board.appendChild(btn);
     });
@@ -291,30 +311,88 @@
   }
 
   function showMenu(fromGame) {
+    const { state } = CutRope.getSession();
+    const paused = state === 'paused';
+    if (paused || state === 'lost') showScreen(null);
+    menuPlay.textContent = paused ? 'Resume' : 'Play';
+    menuPlay.classList.toggle('start', !paused);
+    // Keep the existing development shortcut out of an active puzzle.
+    document.getElementById('btn-lab').hidden = paused;
     updateMenuStats();
-    showScreen(screenMenu);
-    appEl.classList.add('screen-hidden');
-    startMenuAudio();
+    setDialog(screenMenu);
+    if (!paused) startMenuAudio();
     if (!fromGame && loadingDone) sfx('menuIn');
   }
 
+  function closeMenu() {
+    const { state } = CutRope.getSession();
+    setDialog(null);
+    if (state === 'paused' || state === 'lost') {
+      showScreen(null);
+      if (state === 'lost') startGameAudio();
+      CutRope.returnFromMenu();
+    } else if (!screenLevels.classList.contains('screen-active')) {
+      showTitle();
+    }
+  }
+
   function showSettings() {
-    settingsFromLevels = screenLevels.classList.contains('screen-active');
-    if (window.GameSettings) GameSettings.syncToggleUI();
-    showScreen(screenSettings);
-    appEl.classList.add('screen-hidden');
-    startMenuAudio();
+    settingsFromLevels = activeDialog !== screenMenu;
+    GameSettings.syncToggleUI();
+    setDialog(screenSettings);
     sfx('openSettings');
+  }
+
+  function closeSettings() {
+    sfx('back');
+    setDialog(settingsFromLevels ? null : screenMenu);
   }
 
   function showLevelSelect(levelIndex = nextPlayable(getProgress()) - 1) {
     returnToTitle = screenLoading.classList.contains('screen-active');
     levelsBack.setAttribute('aria-label', returnToTitle ? 'Back to title' : 'Back to menu');
+    const { state } = CutRope.getSession();
     renderChapter(Math.floor(levelIndex / chapterSize));
     showScreen(screenLevels);
-    appEl.classList.add('screen-hidden');
-    startMenuAudio();
+    // Keep the canvas at its live size under the opaque chapter screen.
+    appEl.classList.toggle('screen-hidden', state !== 'paused' && state !== 'lost');
+    if (state !== 'paused') startMenuAudio();
     sfx('openLevels');
+  }
+
+  function chooseLevel(index) {
+    const { state, index: current } = CutRope.getSession();
+    if (state !== 'paused') return startGame(index);
+    if (index === current) return closeMenu();
+
+    pendingLevel = index;
+    for (const [id, value] of [['switch-from', current], ['switch-to', index]]) {
+      const el = document.getElementById(id);
+      el.textContent = menuLevels[value].id;
+      el.classList.toggle('three-digits', el.textContent.length >= 3);
+    }
+    confirmDialog.setAttribute('aria-label', 'Switch from level ' + menuLevels[current].id +
+      ' to level ' + menuLevels[index].id + '?');
+    setDialog(confirmDialog);
+  }
+
+  function cancelSwitch() {
+    sfx('back');
+    setDialog(null);
+  }
+
+  function showTitle() {
+    loadingLaunchLocked = false;
+    setLoadingButtonReady(loadingDone);
+    showScreen(screenLoading);
+    appEl.classList.add('screen-hidden');
+    startLoadingAnimation();
+  }
+
+  function backFromLevels() {
+    sfx('back');
+    if (returnToTitle) showTitle();
+    else showMenu(false);
   }
 
   function startGame(levelIndex) {
@@ -327,7 +405,7 @@
       sfx('enterGame');
     }
     appEl.classList.remove('screen-hidden');
-    [screenLoading, screenMenu, screenLevels, screenSettings].forEach((el) => el.classList.remove('screen-active'));
+    showScreen(null);
     startGameAudio();
     window.CutRope.enterGame(levelIndex);
   }
@@ -340,7 +418,15 @@
     stopLoadingAnimation();
     // Start the transition on this tap even if iOS is still resuming audio.
     void unlockAudioFromGesture();
-    const resultPreview = new URLSearchParams(location.search).get('results');
+    const params = new URLSearchParams(location.search);
+    const panel = params.get('panel');
+    if (WhaleBay.preview && (panel === 'menu' || panel === 'setting')) {
+      startGame(4);
+      CutRope.openPauseMenu();
+      if (panel === 'setting') showSettings();
+      return;
+    }
+    const resultPreview = params.get('results');
     if (WhaleBay.preview && (resultPreview === '1' || resultPreview === 'retry')) {
       showScreen(null);
       appEl.classList.remove('screen-hidden');
@@ -352,40 +438,36 @@
 
   btnLoadingStart.addEventListener('click', handleLoadingStart);
 
-  document.getElementById('btn-menu-play').addEventListener('click', async () => {
-    await unlockAudioFromGesture();
-    sfx('levelPick');
-    // 새 게임은 항상 첫 번째 레벨(인덱스 0 = Level 1)부터 시작
-    startGame(0);
+  menuPlay.addEventListener('click', () => {
+    const { state, index } = CutRope.getSession();
+    if (state === 'paused') return closeMenu();
+    startGame(state === 'lost' ? index : nextPlayable(getProgress()) - 1);
   });
-
-  document.getElementById('btn-menu-levels').addEventListener('click', async () => {
-    await unlockAudioFromGesture();
-    showLevelSelect();
+  document.getElementById('btn-menu-close').addEventListener('click', closeMenu);
+  document.getElementById('btn-menu-levels').addEventListener('click', () => {
+    const { state, index } = CutRope.getSession();
+    showLevelSelect(state === 'paused' || state === 'lost' ? index : undefined);
   });
-  document.getElementById('btn-menu-settings').addEventListener('click', async () => {
-    await unlockAudioFromGesture();
-    showSettings();
+  document.getElementById('btn-menu-settings').addEventListener('click', showSettings);
+  document.getElementById('btn-levels-settings').addEventListener('click', showSettings);
+  document.getElementById('btn-settings-back').addEventListener('click', closeSettings);
+  document.getElementById('btn-confirm-no').addEventListener('click', cancelSwitch);
+  document.getElementById('btn-switch-close').addEventListener('click', cancelSwitch);
+  document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+    if (activeDialog === confirmDialog && pendingLevel !== null) startGame(pendingLevel);
   });
 
   prevChapter.addEventListener('click', () => changeChapter(-1));
   nextChapter.addEventListener('click', () => changeChapter(1));
-  document.getElementById('btn-levels-settings').addEventListener('click', showSettings);
-  levelsBack.addEventListener('click', () => {
-    sfx('back');
-    if (!returnToTitle) {
-      showMenu(false);
-      return;
-    }
-    loadingLaunchLocked = false;
-    setLoadingButtonReady(loadingDone);
-    showScreen(screenLoading);
-    startLoadingAnimation();
-  });
-  document.getElementById('btn-settings-back').addEventListener('click', () => {
-    sfx('back');
-    if (settingsFromLevels) showScreen(screenLevels);
-    else showMenu(false);
+  levelsBack.addEventListener('click', backFromLevels);
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
+    if (activeDialog === confirmDialog) cancelSwitch();
+    else if (activeDialog === screenSettings) closeSettings();
+    else if (activeDialog === screenMenu) closeMenu();
+    else if (screenLevels.classList.contains('screen-active')) backFromLevels();
+    else return;
+    event.preventDefault();
   });
 
   window.GameScreens = {
@@ -395,5 +477,8 @@
     isLoadingDone: () => loadingDone
   };
 
+  void GameAssetLoader.loadImage('img/bay/menu.webp').then(image => {
+    if (image) document.documentElement.classList.add('menu-art');
+  });
   bootstrapLoadingScene();
 })();

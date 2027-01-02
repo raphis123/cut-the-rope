@@ -26,11 +26,12 @@
   <link rel="preload" href="fonts/bay-cards.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="css/fonts.css?v=20260729b">
   <link rel="stylesheet" href="css/game.css?v=retry1">
-  <link rel="stylesheet" href="css/screens.css?v=select1">
+  <link rel="stylesheet" href="css/screens.css?v=menu1">
   <link rel="stylesheet" href="css/background.css?v=dtPortrait2">
   <link rel="stylesheet" href="css/typography.css?v=20260729b">
   <link rel="stylesheet" href="css/lab.css?v=dtPortrait2">
   <link rel="stylesheet" href="css/bay.css?v=bay20r1">
+  <link rel="stylesheet" href="css/menu.css?v=menu1">
   <link rel="stylesheet" href="css/results.css?v=clear1">
 </head>
 <body>
@@ -75,35 +76,42 @@
     </div>
   </div>
 
-  <!-- Main menu -->
-  <div id="screen-menu" class="screen">
-    <div class="screen-bg screen-bg-sky">
-      <div class="screen-bg-mesh" aria-hidden="true">
-        <span class="bg-orb bg-orb-a"></span>
-        <span class="bg-orb bg-orb-b"></span>
-      </div>
-      <div class="screen-bg-wave" aria-hidden="true"></div>
+  <!-- The paused board stays mounted behind the paper dialogs. -->
+  <section id="screen-menu" class="screen paper-dialog" role="dialog" aria-modal="true" aria-label="Main Menu">
+    <div class="paper-stage">
+      <div class="paper-art paper-sheet" aria-hidden="true">Main Menu</div>
+      <button type="button" id="btn-menu-close" class="paper-art paper-close" aria-label="Close menu">×</button>
+      <button type="button" id="btn-menu-play" class="paper-art">Resume</button>
+      <button type="button" id="btn-menu-levels" class="paper-art">Levels</button>
+      <button type="button" id="btn-menu-settings" class="paper-art">Settings</button>
+      <div class="paper-total"><span class="paper-art">Total ★ </span><strong id="menu-stars-total">0</strong></div>
+      <button type="button" id="btn-lab" hidden>Play Lab</button>
     </div>
-    <div class="screen-content">
-      <div class="menu-card">
-        <img class="menu-logo" src="img/title/logo-hd.webp" alt="Dangle Tales">
-        <p class="menu-tagline">100 levels-cutting fun!</p>
+  </section>
 
-        <div class="menu-buttons" role="group" aria-label="Main menu actions">
-          <button id="btn-menu-play" type="button" class="menu-btn menu-btn-primary">PLAY</button>
-          <button id="btn-menu-levels" type="button" class="menu-btn menu-btn-secondary">SELECT LEVEL</button>
-          <button id="btn-lab" type="button" class="menu-btn">PLAY LAB</button>
-          <button id="btn-menu-settings" type="button" class="menu-btn menu-btn-secondary">SETTINGS</button>
-        </div>
-
-        <div class="menu-stats">
-          <img class="menu-stats-icon" src="img/ui/common/loading_low_star01.webp" alt="" aria-hidden="true">
-          <span class="menu-stats-label">Total :</span>
-          <strong id="menu-stars-total">0</strong>
-        </div>
-      </div>
+  <section id="screen-settings" class="screen paper-dialog" role="dialog" aria-modal="true" aria-label="Setting">
+    <div class="paper-stage">
+      <div class="paper-art paper-sheet" aria-hidden="true">Setting</div>
+      <button id="btn-settings-back" type="button" class="paper-art paper-close" aria-label="Close setting">×</button>
+      <button type="button" class="audio-row" data-setting="music" role="switch" aria-label="Music" aria-checked="true">
+        Music<span class="paper-art track" aria-hidden="true"><span class="paper-art knob"></span></span>
+      </button>
+      <button type="button" class="audio-row" data-setting="sound" role="switch" aria-label="Sound FX" aria-checked="true">
+        Sound FX<span class="paper-art track" aria-hidden="true"><span class="paper-art knob"></span></span>
+      </button>
     </div>
-  </div>
+  </section>
+
+  <section id="overlay-confirm" class="screen paper-dialog" role="dialog" aria-modal="true" aria-label="Switch Levels?" aria-describedby="switch-from switch-to">
+    <div class="paper-stage">
+      <div class="paper-art paper-sheet" aria-hidden="true">Switch Levels?</div>
+      <button type="button" id="btn-switch-close" class="paper-art paper-close" aria-label="Close level change">×</button>
+      <span class="switch-number" id="switch-from"></span>
+      <span class="switch-number" id="switch-to"></span>
+      <button type="button" id="btn-confirm-no" class="paper-art">Cancel</button>
+      <button type="button" id="btn-confirm-yes" class="paper-art">Play</button>
+    </div>
+  </section>
 
   <!-- Whale Bay · one paper board per chapter -->
   <section id="screen-levels" class="screen" aria-label="Choose a level">
@@ -171,47 +179,6 @@
     </div>
   </section>
 
-  <!-- Settings (main menu) -->
-  <div id="screen-settings" class="screen">
-    <div class="screen-bg screen-bg-sky">
-      <div class="screen-bg-mesh" aria-hidden="true">
-        <span class="bg-orb bg-orb-a"></span>
-        <span class="bg-orb bg-orb-b"></span>
-      </div>
-      <div class="screen-bg-wave" aria-hidden="true"></div>
-    </div>
-    <div class="screen-content">
-      <header class="levels-header">
-        <button id="btn-settings-back" type="button" class="levels-back" aria-label="Back to menu">←</button>
-        <div class="levels-heading">
-          <h1>Settings</h1>
-          <p>Customize your game</p>
-        </div>
-        <div class="levels-spacer"></div>
-      </header>
-      <div class="levels-panel settings-panel-full">
-        <div class="settings-list settings-list-menu">
-          <button type="button" class="setting-row" data-setting="sound" role="switch" aria-checked="true">
-            <span class="setting-label">Sound Effects</span>
-            <span class="setting-toggle"><span class="setting-knob"></span></span>
-          </button>
-          <button type="button" class="setting-row" data-setting="music" role="switch" aria-checked="true">
-            <span class="setting-label">Music</span>
-            <span class="setting-toggle"><span class="setting-knob"></span></span>
-          </button>
-          <button type="button" class="setting-row" data-setting="vibration" role="switch" aria-checked="true">
-            <span class="setting-label">Vibration</span>
-            <span class="setting-toggle"><span class="setting-knob"></span></span>
-          </button>
-          <button type="button" class="setting-row" data-setting="particles" role="switch" aria-checked="true">
-            <span class="setting-label">Visual Effects</span>
-            <span class="setting-toggle"><span class="setting-knob"></span></span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Game -->
   <div id="app" class="screen-hidden">
     <header class="hud">
@@ -234,53 +201,6 @@
       <div id="cut-trail"></div>
     </div>
 
-    <div id="overlay-pause" class="overlay hidden">
-      <div class="panel panel-cartoon panel-pause">
-        <div class="panel-icon">⏸</div>
-        <h2>Paused</h2>
-        <p class="subtitle subtitle-sm pause-message">
-          Do you want to leave this level?<br>
-          Your current attempt will not be saved.
-        </p>
-
-        <div class="settings-block">
-          <h3 class="settings-title">Options</h3>
-          <div class="settings-list">
-            <button type="button" class="setting-row" data-setting="sound" role="switch" aria-checked="true">
-              <span class="setting-label">Sound Effects</span>
-              <span class="setting-toggle"><span class="setting-knob"></span></span>
-            </button>
-            <button type="button" class="setting-row" data-setting="music" role="switch" aria-checked="true">
-              <span class="setting-label">Music</span>
-              <span class="setting-toggle"><span class="setting-knob"></span></span>
-            </button>
-            <button type="button" class="setting-row" data-setting="vibration" role="switch" aria-checked="true">
-              <span class="setting-label">Vibration</span>
-              <span class="setting-toggle"><span class="setting-knob"></span></span>
-            </button>
-            <button type="button" class="setting-row" data-setting="particles" role="switch" aria-checked="true">
-              <span class="setting-label">Visual Effects</span>
-              <span class="setting-toggle"><span class="setting-knob"></span></span>
-            </button>
-          </div>
-        </div>
-
-        <button id="btn-pause-resume" type="button" class="btn-primary">Resume</button>
-        <button id="btn-pause-levels" type="button" class="btn-secondary">Select Level</button>
-        <button id="btn-pause-menu" type="button" class="btn-secondary btn-danger-outline">Main Menu</button>
-      </div>
-    </div>
-
-    <div id="overlay-confirm" class="overlay hidden">
-      <div class="panel panel-small panel-cartoon panel-confirm">
-        <div class="panel-icon">❓</div>
-        <h2 id="confirm-title">Leave level?</h2>
-        <p id="confirm-message" class="subtitle subtitle-sm">Are you sure you want to leave? Your progress on this attempt will be lost.</p>
-        <button id="btn-confirm-yes" type="button" class="btn-primary">Yes, leave</button>
-        <button id="btn-confirm-no" type="button" class="btn-secondary">No, stay</button>
-      </div>
-    </div>
-
     <div id="overlay-win" class="overlay hidden" role="dialog" aria-modal="true"></div>
 
     <div id="overlay-lose" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Oops!">
@@ -298,13 +218,13 @@
   </div>
 
   <script src="js/levels.js?v=20261228main20r6"></script>
-  <script src="js/settings.js?v=20260729b"></script>
+  <script src="js/settings.js?v=menu1"></script>
   <script src="js/physics.js?v=20261228main20r6"></script>
   <script src="js/bay.js?v=bay20r1"></script>
   <script src="js/renderer.js?v=bay20r1"></script>
   <script src="js/results.js?v=clear1"></script>
-  <script src="js/game.js?v=retry1"></script>
-  <script src="js/screens.js?v=retry1"></script>
+  <script src="js/game.js?v=menu1"></script>
+  <script src="js/screens.js?v=menu1"></script>
   <script src="js/lab.js?v=dtPortrait2"></script>
 </body>
 </html>
